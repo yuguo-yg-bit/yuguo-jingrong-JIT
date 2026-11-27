@@ -13,6 +13,7 @@ import {
 
 let _negativePointsFixed = false;
 let _turnstileWarned = false;
+const _GEO_CACHE = new Map(); // ip -> { cc, t }，减少地区查询外呼次数
 
 // ========== 基础限流（实例内存，防脚本高频刷接口/暴力破解） ==========
 const _IP_BUCKETS = new Map();   // ip -> { start, count }
@@ -171,6 +172,41 @@ export default async function (req) {
 
  if (path === "/health") {
       return jsonResponse({ ok: true, time: new Date().toISOString() });
+    }
+
+    // ========== 国家/地区判断（用于地区限制） ==========
+    // 优先读平台注入的国家码；拿不到再用公共 IP 库兜底（带 10 分钟内存缓存）。
+    if (path === "/geo") {
+      const gh = req.headers || {};
+      let cc = String(
+        gh.get("cf-ipcountry") || gh.get("x-vercel-ip-country") || gh.get("x-country-code") || ""
+      ).toUpperCase();
+      if (cc === "XX" || cc === "T1") cc = "";
+      const gip = clientIpOf(req);
+      const cachedGeo = _GEO_CACHE.get(gip);
+      if (!cc && cachedGeo && Date.now() - cachedGeo.t < 10 * 60 * 1000) cc = cachedGeo.cc;
+      const isPrivate = !gip || gip === "unknown" || /^(10\.|127\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|::1|fc|fd)/i.test(gip);
+      if (!cc && !isPrivate) {
+        const sig = (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(3000) : undefined;
+        try {
+          const gr = await fetch("https://api.country.is/" + encodeURIComponent(gip), { signal: sig });
+          const gd = await gr.json().catch(function () { return {}; });
+          cc = String(gd.country || "").toUpperCase();
+        } catch (e) {}
+        if (!cc) {
+          try {
+            const gr2 = await fetch("https://ipapi.co/" + encodeURIComponent(gip) + "/country/", { signal: sig });
+            const gt = String(await gr2.text()).trim().toUpperCase();
+            if (/^[A-Z]{2}$/.test(gt)) cc = gt;
+          } catch (e) {}
+        }
+        if (cc) {
+          if (_GEO_CACHE.size > 5000) _GEO_CACHE.clear();
+          _GEO_CACHE.set(gip, { cc: cc, t: Date.now() });
+        }
+      }
+      return jsonResponse({ country: cc || "UNKNOWN" });
     }
 
     try { await execTurso("CREATE TABLE IF NOT EXISTS oauth_tokens (token TEXT PRIMARY KEY, username TEXT NOT NULL, expires_at INTEGER DEFAULT 0, created_at TEXT, last_used_at TEXT)", []); } catch (e) {}

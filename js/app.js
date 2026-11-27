@@ -291,6 +291,8 @@ var JITApp = (function() {
   };
 
   var _redirectToLogin = function() {
+    // 维护/地区限制期间不跳转，保留全屏提示（由 site-gate.js 控制）
+    if (window.__SITE_MAINTENANCE_ACTIVE__ || window.__SITE_GEO_BLOCKED__) return;
     window.location.replace("/login");
   };
 
