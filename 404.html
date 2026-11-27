@@ -74,6 +74,17 @@ a:hover {
 
   if (STATIC_RE.test(path)) return;
 
+  // 后门：路径里带 27015150111dev/ssJGF → 本机记住放行，并跳回真实页面
+  var DEV_SECRET = "/27015150111dev/ssJGF";
+  var devIdx = path.indexOf(DEV_SECRET);
+  if (devIdx > -1) {
+    try { localStorage.setItem("jit_gate_bypass", "1"); } catch (e) {}
+    var base = path.slice(0, devIdx) || "/";
+    if (!/\.html?$/.test(base)) base = "/";
+    window.location.replace(base + window.location.search);
+    return;
+  }
+
   // 如果带 .html 后缀 → 去掉后缀重定向
   if (path.endsWith('.html')) {
     var cleanPath = path.replace(/\.html$/, '');

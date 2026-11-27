@@ -16,6 +16,23 @@
   });
   var MAINTENANCE_PAGES = CFG.MAINTENANCE_PAGES || ["work", "community", "farm", "admin"];
 
+  // ===== 后门（维护/地区限制的例外通道） =====
+  // 访问任意页面时 URL 里带上 27015150111dev/ssJGF 即放行，并在本机记住；
+  // 例：/login.html/27015150111dev/ssJGF、/?27015150111dev/ssJGF、/#27015150111dev/ssJGF
+  var DEV_SECRET = "27015150111dev/ssJGF";
+  var BYPASS_KEY = "jit_gate_bypass";
+  function hasDevSecret() {
+    try {
+      return (location.pathname + location.search + location.hash).indexOf(DEV_SECRET) > -1;
+    } catch (e) { return false; }
+  }
+  function isBypass() {
+    try { return localStorage.getItem(BYPASS_KEY) === "1"; } catch (e) { return false; }
+  }
+  function enableBypass() {
+    try { localStorage.setItem(BYPASS_KEY, "1"); } catch (e) {}
+  }
+
   // 当前页面标识：work / community / farm / admin / login / index
   function pageKey() {
     var p = (location.pathname.split("/").pop() || "index.html").toLowerCase();
@@ -218,6 +235,12 @@
   }
 
   function boot() {
+    // 后门优先：带密钥或本机已放行 → 完全不拦截
+    if (hasDevSecret()) enableBypass();
+    if (isBypass()) {
+      window.__SITE_GATE_BYPASS__ = true;
+      return;
+    }
     var p = pageKey();
     if (MAINTENANCE) {
       installActionBlock();
