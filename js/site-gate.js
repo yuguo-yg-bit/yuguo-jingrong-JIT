@@ -1,17 +1,18 @@
 // ============================================================
-// site-gate.js — 全站维护拦截 + 国家/地区限制
+// site-gate.js — 全站维护拦截 + 国家/地区限制（默认全部关闭）
 // 1) 中国大陆 IP：统一显示英文「地区不支持」页面
 // 2) 维护模式：所有登录/注册入口点击即提示“网站正在维护中”，
 //    进入各工作台直接显示维护页
-// 关闭维护：把 MAINTENANCE 改成 false 即可（无需改其他代码）
+// 重新开启：在页面引入本脚本前设置
+//   window.SITE_GATE = { MAINTENANCE: true, BLOCKED_COUNTRIES: ["CN"] }
 // ============================================================
 (function () {
   "use strict";
 
   var CFG = window.SITE_GATE || {};
   var API_BASE = CFG.API_BASE || "https://yuguojinrong.hostless.app";
-  var MAINTENANCE = CFG.MAINTENANCE !== false;
-  var BLOCKED_COUNTRIES = (CFG.BLOCKED_COUNTRIES || ["CN"]).map(function (c) {
+  var MAINTENANCE = CFG.MAINTENANCE === true;
+  var BLOCKED_COUNTRIES = (CFG.BLOCKED_COUNTRIES || []).map(function (c) {
     return String(c).toUpperCase();
   });
   var MAINTENANCE_PAGES = CFG.MAINTENANCE_PAGES || ["work", "community", "farm", "admin"];
@@ -235,6 +236,8 @@
   }
 
   function boot() {
+    // 维护与地区限制全部关闭时，不做任何拦截（也不发地区查询请求）
+    if (!MAINTENANCE && BLOCKED_COUNTRIES.length === 0) return;
     // 后门优先：带密钥或本机已放行 → 完全不拦截
     if (hasDevSecret()) enableBypass();
     if (isBypass()) {
@@ -247,8 +250,8 @@
       if (p === "login") showBanner();
       if (MAINTENANCE_PAGES.indexOf(p) > -1) showMaintenance();
     }
-    // 地区判断异步执行，结果出来后再决定是否覆盖维护页
-    checkGeo();
+    // 有封禁国家时才做地区判断
+    if (BLOCKED_COUNTRIES.length > 0) checkGeo();
   }
 
   if (document.readyState === "loading") {
