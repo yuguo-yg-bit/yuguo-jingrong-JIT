@@ -673,7 +673,8 @@
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
-var TURNSTILE_REQUIRED = true;
+// 人机验证暂时关闭：设为 false 后登录/注册/重置密码都不再强制校验
+var TURNSTILE_REQUIRED = false;
 var _tsWidgets = {};
 var _tsErrors = {};
 function _renderTurnstile(containerId) {
@@ -711,9 +712,18 @@ function _resetTurnstile(containerId) {
   try { window.turnstile.reset(_tsWidgets[containerId]); } catch (e) {}
 }
 function _renderAllTurnstile() {
+  // 关闭强制人机验证时不再渲染组件，也避免在部分网络下白等 Cloudflare 资源
+  if (!TURNSTILE_REQUIRED) {
+    ["loginTurnstile", "regTurnstile", "resetPwdTurnstile"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.style.display = "none";
+    });
+    return true;
+  }
   _renderTurnstile("loginTurnstile");
   _renderTurnstile("regTurnstile");
   _renderTurnstile("resetPwdTurnstile");
+  return true;
 }
 if (window.turnstile) {
   _renderAllTurnstile();
