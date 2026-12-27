@@ -16,7 +16,7 @@ import datetime
 SALT = "yuguo-jr-salt-2024"
 PASSWORD = os.environ.get("JIT_NEW_ADMIN_PASSWORD", "")
 SESSION = os.environ.get("JIT_ADMIN_SESSION", "")
-PROXY_URL = "https://yuguoygbit--efeee912c58011f1af2f1607ee4eb77e.web.val.run"
+PROXY_URL = "https://yuguojinrong.hostless.app"
 
 if not PASSWORD or not SESSION:
     raise SystemExit("请先设置 JIT_NEW_ADMIN_PASSWORD 和 JIT_ADMIN_SESSION 环境变量")

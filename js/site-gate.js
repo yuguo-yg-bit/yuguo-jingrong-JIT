@@ -9,7 +9,7 @@
   "use strict";
 
   var CFG = window.SITE_GATE || {};
-  var API_BASE = CFG.API_BASE || "https://yuguoygbit--efeee912c58011f1af2f1607ee4eb77e.web.val.run";
+  var API_BASE = CFG.API_BASE || "https://yuguojinrong.hostless.app";
   var MAINTENANCE = CFG.MAINTENANCE !== false;
   var BLOCKED_COUNTRIES = (CFG.BLOCKED_COUNTRIES || ["CN"]).map(function (c) {
     return String(c).toUpperCase();

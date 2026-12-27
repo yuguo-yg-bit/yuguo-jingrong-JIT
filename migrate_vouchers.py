@@ -15,7 +15,7 @@ GITHUB_API = "https://api.github.com"
 REPO_OWNER = "yuguo-yg-bit"
 REPO_NAME = "yuguo-jingrong-JIT"
 
-TURSO_PROXY = "https://yuguoygbit--efeee912c58011f1af2f1607ee4eb77e.web.val.run"
+TURSO_PROXY = "https://yuguojinrong.hostless.app"
 # 通用令牌已下线：/sql 仅限管理员登录会话，需设置 JIT_ADMIN_SESSION
 TURSO_AUTH = os.environ.get("JIT_ADMIN_SESSION", "")
 

@@ -3,7 +3,7 @@
 整体网站：蓝色风，类似金融网站，有登录（固定用户）、交易、添加凭证、抽奖（类似刮刮乐、投注）等功能。
 前端页面有多复杂就有多复杂！
 实现：github pages + html+css+js。   
-后端交互：Turso（libsql）数据库，前端通过 Val Town 代理（yuguoygbit--efeee912c58011f1af2f1607ee4eb77e.web.val.run）执行 SQL；图片经代理上传至 GitHub 图片仓库；登录支持固定用户 + OAuth（GitHub / Microsoft / Apple / Email）。
+后端交互：Turso（libsql）数据库，前端通过 Hostless 后端代理（https://yuguojinrong.hostless.app，源码仓库 yuguo-jingrong-backend）执行 SQL；图片经代理上传至 GitHub 图片仓库；登录支持固定用户 + OAuth（GitHub / Microsoft / Apple / Email）。
 ------------------------------------------
 开发玉国金融【全球通】工会凭证优惠管理后台前端页面，整体采用深蓝+黑色科技视觉风格，页面主背景#0a0e17深色，主高亮色冰蓝色#42a5f5，全局添加低透明度科技网格纹理美化，完整开发需求：
 1. 页面左上角固定渲染标题：玉国金融【全球通】，标题文字冰蓝色，增加轻微文字发光美化效果

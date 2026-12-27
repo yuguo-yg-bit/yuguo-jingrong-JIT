@@ -5,10 +5,10 @@ var JITApi = (function() {
   window._JIT_LOADING_HTML_SM = '<div class="loading-brand loading-brand-sm" style="padding:0;margin-top:6px;">' + window._JIT_LOADING_SVG + '</div>';
 
   // ========== Turso 代理配置 ==========
-  var _tursoProxy = "https://yuguoygbit--efeee912c58011f1af2f1607ee4eb77e.web.val.run";
-  var _gameProxy = "https://yuguoygbit--8f55f7b6d02111f18f891607ee4eb77e.web.val.run";
-  // 忘记密码代理：部署 val-town-proxy-forgot-password.js 后替换此 URL
-  var _fpProxy = "https://yuguoygbit--b8ff89d6dac311f1a0cd1607ee4eb77e.web.val.run";
+  // 新后端（Hostless 单服务）：主代理 / 游戏引擎 / 忘记密码已合并到同一域名
+  var _tursoProxy = "https://yuguojinrong.hostless.app";
+  var _gameProxy = "https://yuguojinrong.hostless.app";
+  var _fpProxy = "https://yuguojinrong.hostless.app";
 
   // ========== Turso 代理调用 ==========
   var _currentOperator = function() {
