@@ -689,6 +689,7 @@ function _renderTurnstile(containerId) {
       language: "zh-cn",
       theme: "dark",
       size: "normal",
+      "callback": function() { _tsErrors[containerId] = ""; },
       "error-callback": function(code) { _tsErrors[containerId] = code; }
     });
     return true;
@@ -709,6 +710,7 @@ function _tsUsable(containerId) {
   return !!window.turnstile && _tsWidgets[containerId] !== undefined;
 }
 function _resetTurnstile(containerId) {
+  _tsErrors[containerId] = "";
   if (!window.turnstile || _tsWidgets[containerId] === undefined) return;
   try { window.turnstile.reset(_tsWidgets[containerId]); } catch (e) {}
 }
