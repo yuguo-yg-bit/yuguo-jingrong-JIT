@@ -47,34 +47,220 @@ var JITApi = (function() {
     return fetch(url, opts).finally(function() { clearTimeout(timer); });
   };
 
-  var _tursoCall = function(endpoint, body, timeoutMs) {
-    var payload = body || {};
-    // 统一携带操作人（审计用）
-    if (!payload.operator) payload.operator = _currentOperator();
-    return _fetchWithTimeout(_tursoProxy + endpoint, {
+  // ========== 60 秒动作令牌 + 请求签名（安全升级） ==========
+  // 登录后服务端签发 1 分钟有效的 action token；之后每次业务请求只发送：
+  //   { action, token, userHash, sign, payload }
+  // sign = HMAC-SHA256(token, action + "\n" + token + "\n" + userHash + "\n" + payloadHash)
+  var _actionState = { token: "", userHash: "", exp: 0, sid: "", pending: null, pendingSid: "" };
+  var _PUBLIC_ENDPOINTS = [
+    "/login", "/oauth/email/register", "/oauth/email/verify-code", "/oauth/email/verify",
+    "/oauth/email/check-register", "/oauth/email/forgot-password", "/oauth/email/reset-password",
+    "/health", "/geo"
+  ];
+
+  var _hmacSha256Hex = function(secret, message) {
+    try {
+      return crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(String(secret || "")),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      ).then(function(key) {
+        return crypto.subtle.sign("HMAC", key, new TextEncoder().encode(String(message || "")));
+      }).then(function(sig) {
+        return Array.from(new Uint8Array(sig)).map(function(b) { return b.toString(16).padStart(2, "0"); }).join("");
+      });
+    } catch (e) {
+      return Promise.reject(new Error("当前环境不支持签名计算"));
+    }
+  };
+
+  var _stableStringify = function(value) {
+    if (value === null || typeof value !== "object") return JSON.stringify(value);
+    if (Array.isArray(value)) return "[" + value.map(_stableStringify).join(",") + "]";
+    var keys = Object.keys(value).sort();
+    return "{" + keys.map(function(k) {
+      return JSON.stringify(k) + ":" + _stableStringify(value[k]);
+    }).join(",") + "}";
+  };
+
+  var _resetActionState = function() {
+    _actionState = { token: "", userHash: "", exp: 0, sid: "", pending: null, pendingSid: "" };
+  };
+
+  var _storeActionToken = function(session, data) {
+    if (!session || !data || !data.token) return;
+    var expMs = data.expiresAt ? new Date(data.expiresAt).getTime() : (Date.now() + 60000);
+    if (!isFinite(expMs)) expMs = Date.now() + 60000;
+    _actionState = {
+      token: String(data.token),
+      userHash: String(data.userHash || ""),
+      exp: expMs,
+      sid: String(session),
+      pending: null,
+      pendingSid: ""
+    };
+  };
+
+  var _ensureActionToken = function(forceRefresh) {
+    var session = _sessionToken();
+    if (!session) return Promise.reject(new Error("未登录或会话已失效，请重新登录"));
+    var now = Date.now();
+    if (!forceRefresh && _actionState.token && _actionState.sid === session && _actionState.exp - now > 8000) {
+      return Promise.resolve(_actionState);
+    }
+    if (!forceRefresh && _actionState.pending && _actionState.pendingSid === session) {
+      return _actionState.pending;
+    }
+    var p = _fetchWithTimeout(_tursoProxy + "/auth/action-token", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Session-Token": _sessionToken()
-      },
-      body: JSON.stringify(payload)
-    }, timeoutMs).then(function(resp) {
-      if (!resp.ok) {
-        return resp.text().then(function(txt) {
-          try {
-            var errJson = JSON.parse(txt);
-            throw new Error(errJson.error || "代理错误 HTTP " + resp.status);
-          } catch (parseErr) {
-            if (parseErr.message && parseErr.message.indexOf("代理错误 HTTP") === 0) throw parseErr;
-            throw new Error("代理错误 HTTP " + resp.status + ": " + txt.substring(0, 200));
-          }
-        });
-      }
-      return resp.json();
+      headers: { "Content-Type": "application/json", "X-Session-Token": session },
+      body: "{}"
+    }, 12000).then(function(resp) {
+      return resp.text().then(function(txt) {
+        var data = {};
+        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {}; }
+        if (!resp.ok || !data.token) {
+          var err = new Error(data.error || ("获取动作令牌失败 HTTP " + resp.status));
+          err.code = data.code || "ACTION_TOKEN_FETCH_FAILED";
+          err.status = resp.status;
+          throw err;
+        }
+        return data;
+      });
     }).then(function(data) {
-      if (data.error) throw new Error(data.error);
+      _storeActionToken(session, data);
+      return _actionState;
+    });
+    _actionState.pending = p;
+    _actionState.pendingSid = session;
+    var clearPending = function() {
+      if (_actionState.pending === p) { _actionState.pending = null; _actionState.pendingSid = ""; }
+    };
+    p.then(clearPending, clearPending);
+    return p;
+  };
+
+  var _shouldSignEndpoint = function(endpoint) {
+    var p = String(endpoint || "").split("?")[0];
+    return _PUBLIC_ENDPOINTS.indexOf(p) === -1;
+  };
+
+  var _actionNameFor = function(endpoint, payload) {
+    var p = String(endpoint || "").split("?")[0];
+    var b = payload || {};
+    if (p === "/db") return "db:" + String(b.op || "");
+    if (p === "/sql") return "sql:admin";
+    if (p === "/points") return "points:direct";
+    if (p === "/points/action") return "points:action:" + String(b.action || "");
+    if (p === "/balance") return "balance:get";
+    if (p === "/audit") return "audit:write";
+    if (p === "/lottery/draw") return "lottery:draw";
+    if (p === "/upload-image") return "upload:image";
+    if (p === "/farm-load") return "farm:load";
+    if (p === "/farm-save") return "farm:save";
+    if (p === "/session/email-check") return "session:email-check";
+    if (p === "/oauth/email/bind") return "oauth:email:bind";
+    if (p === "/oauth/email/check-bind") return "oauth:email:check-bind";
+    if (p === "/oauth/email/verify-bind") return "oauth:email:verify-bind";
+    if (p === "/game") return "game:" + String(b.action || "");
+    if (p === "/community") return "community:" + String(b.action || "");
+    if (p === "/visit") return "visit:farm";
+    return "api:" + p.replace(/^\/+/, "");
+  };
+
+  var _buildActionEnvelope = function(act, action, payload) {
+    var body = payload === undefined ? {} : payload;
+    return _sha256hex(_stableStringify(body)).then(function(payloadHash) {
+      var userHash = act.userHash || "";
+      if (!userHash) return _sha256hex("jit:user:" + _currentOperator()).then(function(uh) { return { uh: uh, ph: payloadHash }; });
+      return { uh: userHash, ph: payloadHash };
+    }).then(function(h) {
+      var msg = [String(action || ""), String(act.token || ""), String(h.uh || ""), String(h.ph || "")].join("\n");
+      return _hmacSha256Hex(act.token, msg).then(function(sign) {
+        return {
+          action: String(action || ""),
+          token: String(act.token || ""),
+          userHash: String(h.uh || ""),
+          sign: sign,
+          payload: body
+        };
+      });
+    });
+  };
+
+  var _parseFetchResult = function(resp) {
+    return resp.text().then(function(txt) {
+      var data = null;
+      try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = null; }
+      return { ok: resp.ok, status: resp.status, text: txt, data: data };
+    });
+  };
+
+  var _throwResponseError = function(res) {
+    var msg = "代理错误 HTTP " + res.status;
+    if (res.data && (res.data.error || res.data.message)) msg = res.data.error || res.data.message;
+    else if (res.text) msg = "代理错误 HTTP " + res.status + ": " + String(res.text).substring(0, 200);
+    var err = new Error(msg);
+    err.status = res.status;
+    err.code = res.data && res.data.code;
+    throw err;
+  };
+
+  var _executeActionRequest = function(endpoint, payload, timeoutMs, isRetry) {
+    var body = payload || {};
+    var wantSign = _shouldSignEndpoint(endpoint) && !!_sessionToken();
+    if (!wantSign) {
+      var legacyPayload = {};
+      Object.keys(body).forEach(function(k) { legacyPayload[k] = body[k]; });
+      if (!legacyPayload.operator) legacyPayload.operator = _currentOperator();
+      return _fetchWithTimeout(_tursoProxy + endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Session-Token": _sessionToken() },
+        body: JSON.stringify(legacyPayload)
+      }, timeoutMs).then(_parseFetchResult).then(function(res) {
+        if (!res.ok) _throwResponseError(res);
+        var data = res.data || {};
+        if (data.error) {
+          var e = new Error(data.error);
+          e.code = data.code;
+          e.status = res.status;
+          throw e;
+        }
+        return data;
+      });
+    }
+    return _ensureActionToken(!!isRetry).then(function(act) {
+      var action = _actionNameFor(endpoint, body);
+      return _buildActionEnvelope(act, action, body).then(function(env) {
+        return _fetchWithTimeout(_tursoProxy + endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(env)
+        }, timeoutMs);
+      });
+    }).then(_parseFetchResult).then(function(res) {
+      if (!res.ok) {
+        var code = res.data && res.data.code;
+        var tokenProblem = res.status === 401 && (code === "ACTION_TOKEN_EXPIRED" || code === "ACTION_TOKEN_INVALID" || code === "ACTION_REQUIRED");
+        if (tokenProblem && !isRetry) {
+          // 令牌过期/失效：自动重新换取 1 分钟令牌并重签一次
+          _resetActionState();
+          return _executeActionRequest(endpoint, payload, timeoutMs, true);
+        }
+        _throwResponseError(res);
+      }
+      var data = res.data || {};
+      if (data.error) {
+        var e = new Error(data.error);
+        e.code = data.code;
+        e.status = res.status;
+        throw e;
+      }
       return data;
     });
+  };
+
+  var _tursoCall = function(endpoint, body, timeoutMs) {
+    return _executeActionRequest(endpoint, body || {}, timeoutMs, false);
   };
 
   // SQL → 具名操作映射：普通业务只把 op 名发到 /db，SQL 文本只存在于服务端
@@ -232,28 +418,19 @@ var JITApi = (function() {
         throw new Error(msg);
       });
     }
-    // 游戏引擎：统一接口
+    // 游戏引擎：统一接口（签名请求，动作名 game:<action>）
     fn.gameAction = function(username, action, params) {
       var payload = { userId: username, action: action };
       if (params) {
         Object.keys(params).forEach(function(k) { payload[k] = params[k]; });
       }
-      return _fetchWithTimeout(_gameProxy + "/game", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Session-Token": _sessionToken()
-        },
-        body: JSON.stringify(payload)
-      }, 20000).then(function(resp) {
-        if (!resp.ok) return _httpError(resp, "引擎");
-        return resp.json();
-      }).then(function(data) {
-        if (data.error) throw new Error(data.error);
-        return data;
-      });
+      return _tursoCall("/game", payload, 20000);
     };
     fn.visitFarm = function(targetUserId) {
+      // 访客农场允许匿名只读；已登录时走签名请求
+      if (_sessionToken()) {
+        return _tursoCall("/visit", { targetUserId: targetUserId }, 15000);
+      }
       return _fetchWithTimeout(_gameProxy + "/visit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -266,26 +443,13 @@ var JITApi = (function() {
         return data;
       });
     };
-    // 社区互动：点赞/评论（走游戏引擎 /community 端点）
+    // 社区互动：点赞/评论（签名请求，动作名 community:<action>）
     fn.communityCall = function(action, params) {
       var payload = { action: action };
       if (params) {
         Object.keys(params).forEach(function(k) { payload[k] = params[k]; });
       }
-      return _fetchWithTimeout(_gameProxy + "/community", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Session-Token": _sessionToken()
-        },
-        body: JSON.stringify(payload)
-      }, 10000).then(function(resp) {
-        if (!resp.ok) return _httpError(resp, "社区");
-        return resp.json();
-      }).then(function(data) {
-        if (data.error) throw new Error(data.error);
-        return data;
-      });
+      return _tursoCall("/community", payload, 10000);
     };
     return fn;
   };
@@ -934,7 +1098,6 @@ var JITApi = (function() {
     return _hashPw(password, username).then(function(hash) {
       return _tursoCall("/login", {
         username: username,
-        password: password,
         passwordHash: "sha256$" + hash,
         role: role || "user",
         turnstileToken: turnstileToken || ""
@@ -945,6 +1108,11 @@ var JITApi = (function() {
             localStorage.setItem("jit_session_user", res.username || username);
             localStorage.setItem("jit_session_role", res.role || "user");
           } catch (e) {}
+          // 登录即获得 60 秒动作令牌；过期后由 _ensureActionToken 自动续期
+          _resetActionState();
+          if (res.actionToken) {
+            _storeActionToken(res.token, { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
+          }
         }
         return res;
       });
@@ -1109,6 +1277,8 @@ var JITApi = (function() {
           localStorage.setItem("jit_session_user", r.username || "");
           localStorage.setItem("jit_session_role", "user");
         } catch (e) {}
+        // 会话切换：清空旧动作令牌，下一次请求自动换取新的 60 秒令牌
+        _resetActionState();
         return { username: r.username || "", token: token, expiresAt: expiresAt };
       });
     });
@@ -1197,6 +1367,10 @@ var JITApi = (function() {
           localStorage.setItem("jit_admin_token", res.token);
           if (res.expiresAt) localStorage.setItem("jit_admin_token_expires", res.expiresAt);
         } catch (e) {}
+        _resetActionState();
+        if (res.actionToken) {
+          _storeActionToken(res.token, { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
+        }
         return true;
       }
       return false;
@@ -1773,23 +1947,15 @@ var JITApi = (function() {
       }).then(function(r) { return r.json(); });
     },
     bindEmail: function(username, email) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/bind", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username, email: email })
-      }).then(function(r) { return r.json(); });
+      // 绑定邮箱必须走动作签名；服务端以 token 身份为准，不采信传入的用户名
+      return _tursoCall("/oauth/email/bind", { email: email });
     },
     verifyBind: function(username, email, code) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/verify-bind", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username, email: email, code: code })
-      }).then(function(r) { return r.json(); });
+      return _tursoCall("/oauth/email/verify-bind", { email: email, code: code });
     },
     // 转发验证模式：轮询邮箱触发器的验证结果
     checkBind: function(username, email) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/check-bind?username=" + encodeURIComponent(username) + "&email=" + encodeURIComponent(email), { method: "GET" })
-        .then(function(r) { return r.json(); });
+      return _tursoCall("/oauth/email/check-bind", { email: email });
     },
     // ===== 忘记密码 =====
     forgotPassword: function(email, turnstileToken) {

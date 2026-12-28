@@ -223,6 +223,186 @@ export async function hmacVerify(secret, payload, signature) {
   return timingSafeEqual(expect, signature);
 }
 
+// ============================================================
+// 短时动作令牌 + 请求签名（1 分钟有效）
+// 设计：
+//   1) 登录后由服务端签发 action token（HMAC 签名，绑定用户名/角色/会话摘要，60 秒过期）
+//   2) 每个业务请求只带：action、token、userHash、sign（以及被签名的 payload）
+//      其中 userHash = sha256("jit:user:" + username)
+//      sign = HMAC-SHA256(key = token, action + "\n" + token + "\n" + userHash + "\n" + payloadHash)
+//   3) 服务端验证 token 真伪/过期、userHash 与 token 用户一致、sign 与 payload 未被篡改
+// ============================================================
+
+function b64urlFromBytes(bytes) {
+  let s = "";
+  const arr = new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function bytesFromB64Url(str) {
+  const raw = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = raw.length % 4 ? "=".repeat(4 - (raw.length % 4)) : "";
+  const bin = atob(raw + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** 十六进制 SHA-256，前后端使用同一实现。 */
+export async function sha256Hex(value) {
+  const c = globalThis.crypto;
+  if (!c || !c.subtle) throw new Error("当前环境缺少 WebCrypto");
+  const buf = await c.subtle.digest("SHA-256", new TextEncoder().encode(String(value == null ? "" : value)));
+  return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+/** HMAC-SHA256 十六进制。请求签名使用 token 本身作为密钥。 */
+export async function hmacSha256Hex(secret, message) {
+  const c = globalThis.crypto;
+  if (!c || !c.subtle) throw new Error("当前环境缺少 WebCrypto");
+  const key = await c.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(String(secret || "")),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await c.subtle.sign("HMAC", key, new TextEncoder().encode(String(message || "")));
+  return Array.from(new Uint8Array(sig)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+}
+
+/** 稳定的 JSON 序列化：键排序，保证前后端 payload 哈希一致。 */
+export function stableStringify(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  const keys = Object.keys(value).sort();
+  return "{" + keys.map(function (k) {
+    return JSON.stringify(k) + ":" + stableStringify(value[k]);
+  }).join(",") + "}";
+}
+
+/** 用户名哈希：服务端用来核对学生请求中的用户身份，不传输明文用户名。 */
+export async function userHashOf(username) {
+  return await sha256Hex("jit:user:" + String(username || ""));
+}
+
+/** 动作令牌签名密钥：优先环境变量，未配置时从已有服务端密钥派生，保证多实例一致。 */
+function actionTokenSecret() {
+  return String(
+    process.env.ACTION_TOKEN_SECRET ||
+    process.env.PASSWORD_PEPPER ||
+    process.env.TURSO_RW_TOKEN ||
+    "jit-dev-action-secret-change-me"
+  );
+}
+
+/** 登录后签发 60 秒一次性动作令牌（可重复使用至过期，用于短时业务请求）。 */
+export async function issueActionToken(session, ttlSec) {
+  const sess = session || {};
+  const ttl = Math.max(10, Math.min(300, Number(ttlSec || 60)));
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
+  const sid = (await sha256Hex(String(sess.sessionToken || ""))).slice(0, 24);
+  const payload = {
+    v: 1,
+    t: "act",
+    u: String(sess.username || ""),
+    r: String(sess.role || "user"),
+    sid: sid,
+    iat: nowSec,
+    exp: nowSec + ttl,
+    j: Math.random().toString(36).slice(2, 12) + nowMs.toString(36)
+  };
+  const body = b64urlFromBytes(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await hmacSha256Hex(actionTokenSecret(), "act1." + body);
+  return {
+    token: "act1." + body + "." + sig,
+    expiresIn: ttl,
+    expiresAt: new Date(nowMs + ttl * 1000).toISOString(),
+    userHash: await userHashOf(payload.u)
+  };
+}
+
+/** 校验动作令牌真伪与有效期。 */
+export async function verifyActionToken(token) {
+  const s = String(token || "");
+  const parts = s.split(".");
+  if (parts.length !== 3 || parts[0] !== "act1") {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_INVALID", error: "动作令牌无效，请重新登录" };
+  }
+  const expect = await hmacSha256Hex(actionTokenSecret(), parts[0] + "." + parts[1]);
+  if (!timingSafeEqual(expect, parts[2])) {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_INVALID", error: "动作令牌签名无效，请重新登录" };
+  }
+  let payload = null;
+  try {
+    payload = JSON.parse(new TextDecoder().decode(bytesFromB64Url(parts[1])));
+  } catch (e) {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_INVALID", error: "动作令牌格式无效，请重新登录" };
+  }
+  if (!payload || payload.t !== "act" || !payload.u) {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_INVALID", error: "动作令牌内容无效，请重新登录" };
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (!payload.exp || nowSec > Number(payload.exp)) {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_EXPIRED", error: "动作令牌已过期，请重试" };
+  }
+  if (payload.iat && nowSec + 120 < Number(payload.iat)) {
+    return { ok: false, status: 401, code: "ACTION_TOKEN_INVALID", error: "动作令牌时间异常，请重新登录" };
+  }
+  return {
+    ok: true,
+    sess: {
+      username: String(payload.u),
+      role: String(payload.r || "user"),
+      sid: String(payload.sid || ""),
+      viaAction: true
+    }
+  };
+}
+
+/** 生成请求签名串。 */
+export function actionSignMessage(action, token, userHash, payloadHash) {
+  return [String(action || ""), String(token || ""), String(userHash || ""), String(payloadHash || "")].join("\n");
+}
+
+/** 客户端同款：把 payload 摘要后生成信封（供测试与调试使用）。 */
+export async function signActionEnvelope(token, action, userHash, payload) {
+  const body = payload === undefined ? {} : payload;
+  const payloadHash = await sha256Hex(stableStringify(body));
+  const sign = await hmacSha256Hex(token, actionSignMessage(action, token, userHash, payloadHash));
+  return { action: String(action || ""), token: String(token || ""), userHash: String(userHash || ""), sign: sign, payload: body };
+}
+
+/** 服务端校验完整请求信封：令牌 + 用户名哈希 + 请求签名（含 payload 防篡改）。 */
+export async function verifyActionEnvelope(envelope) {
+  const env = envelope || {};
+  const action = String(env.action || "");
+  const token = String(env.token || "");
+  const userHash = String(env.userHash || "");
+  const sign = String(env.sign || "");
+  if (!action || !token || !userHash || !sign) {
+    return { ok: false, status: 401, code: "ACTION_REQUIRED", error: "缺少动作令牌与请求签名，请重新登录" };
+  }
+  if (!/^[A-Za-z0-9_.:\/-]{1,160}$/.test(action)) {
+    return { ok: false, status: 400, code: "ACTION_INVALID", error: "非法动作名称" };
+  }
+  const tv = await verifyActionToken(token);
+  if (!tv.ok) return tv;
+  const expectUserHash = await userHashOf(tv.sess.username);
+  if (!timingSafeEqual(expectUserHash, userHash)) {
+    return { ok: false, status: 401, code: "USER_HASH_MISMATCH", error: "用户校验失败，请重新登录" };
+  }
+  const payload = env.payload === undefined ? {} : env.payload;
+  const payloadHash = await sha256Hex(stableStringify(payload));
+  const expectSign = await hmacSha256Hex(token, actionSignMessage(action, token, userHash, payloadHash));
+  if (!timingSafeEqual(expectSign, sign)) {
+    return { ok: false, status: 403, code: "SIGNATURE_INVALID", error: "请求签名校验失败（内容可能被篡改）" };
+  }
+  return { ok: true, sess: tv.sess, action: action, payload: payload };
+}
+
 /**
  * 请求签名串：method + path + timestamp + bodyHash。
  * 绑时间戳可抵御重放（配合 timestamp 窗口校验）。
