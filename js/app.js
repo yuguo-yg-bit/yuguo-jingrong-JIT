@@ -40,39 +40,57 @@ var JITApp = (function() {
   var _electricOrderFiles = [];
   var _electricSignatureData = null;
 
+  // 把低优先级任务推迟到首屏绘制之后执行，避免抢占头部/凭证请求
+  var _scheduleAfterPaint = function(fn, delay) {
+    setTimeout(function() {
+      try { fn(); } catch (e) { console.error("[boot] 延迟任务失败:", e); }
+    }, Math.max(0, delay || 0));
+  };
+
   var _init = function() {
     _initBackgroundParticles();
-    // 预热代理：立即唤醒 Val.town 冷启动
-    if (JITApi && JITApi.warmupProxy) { JITApi.warmupProxy(); }
-    _syncBlacklistFromCloud(); // 启动时先同步云端黑名单（优先级高于自动登录检测）
-    _syncUrgentBlFromCloud(); // 启动时拉取加急黑名单到内存
     _syncVersionWatermark(); // 同步版本水印
-    _initLogin();
+    _initLogin(); // 读取本地会话/用户信息并立即渲染头部
     _bindEvents();
-    _initWinWall(); // v2.0 中奖墙初始化
-    // 加载用户等级数据（走代理）
-    if (_currentUser && JITApi && JITApi.getUserLevel) {
-      _refreshUserLevel(_currentUser).catch(function() {});
-    }
-    // 确保积分 label 存在
-    if (JITPoints && JITPoints.ensureLabel) JITPoints.ensureLabel().catch(function() {});
-    _loadData();
+
+    // 第一优先级：头部数据（积分/通知）——有本地缓存则同步渲染，无缓存异步获取
     _refreshPointsDisplay();
-    _dailyLoginBonus(); // v2.0 每日签到
-    _checkExpiredTickets(); // v2.0 过期券提醒
-    _initOutfits(); // v2.0 装扮初始化
-    // 每30秒自动刷新
-    setInterval(function() {
-      _loadData();
-    }, 30000);
-    // 每 30 秒刷新一下积分显示（防止管理员审核通过后用户端不同步）
-    setInterval(function() {
+    // 首屏绘制后再强制同步一次云端积分，保证缓存不会长期过期
+    _scheduleAfterPaint(function() {
       if (_currentUser) _refreshPointsDisplay(true);
-    }, 30000);
+    }, 1500);
+
+    // 第二优先级：凭证列表（表格/首页动态先显示微光骨架，数据到达后替换）
+    _scheduleAfterPaint(function() { _loadData(); }, 0);
+
+    // 第三优先级：其余模块分批渐进加载，不阻塞头部与首屏
+    _scheduleAfterPaint(function() {
+      _syncBlacklistFromCloud(); // 云端黑名单（本地黑名单已在 _initLogin 同步检查）
+      _syncUrgentBlFromCloud();
+    }, 200);
+    _scheduleAfterPaint(function() {
+      if (_currentUser && JITApi && JITApi.getUserLevel) {
+        _refreshUserLevel(_currentUser).catch(function() {});
+      }
+      if (JITPoints && JITPoints.ensureLabel) JITPoints.ensureLabel().catch(function() {});
+      _loadNotifications();
+      _initWinWall(); // v2.0 中奖墙初始化
+    }, 350);
+    _scheduleAfterPaint(function() {
+      _checkExpiredTickets(); // v2.0 过期券提醒
+      _initOutfits(); // v2.0 装扮初始化
+      _dailyLoginBonus(); // v2.0 每日签到
+      if (_currentUser && JITApi && JITApi.hasMigratedToTurso && !JITApi.hasMigratedToTurso()) {
+        JITApi.migrateLocalToTurso(_currentUser).catch(function() {});
+      }
+    }, 700);
+
+    // 每30秒自动刷新
+    setInterval(function() { _loadData(); }, 30000);
+    // 每 30 秒刷新一下积分显示（防止管理员审核通过后用户端不同步）
+    setInterval(function() { if (_currentUser) _refreshPointsDisplay(true); }, 30000);
     // 每 60 秒拉取一次通知，更新铃铛未读数
-    setInterval(function() {
-      if (_currentUser) _loadNotifications();
-    }, 60000);
+    setInterval(function() { if (_currentUser) _loadNotifications(); }, 60000);
   };
 
   // ========= 积分相关 =========
@@ -267,24 +285,18 @@ var JITApp = (function() {
       }
       _currentUser = savedUser;
 
-      // 检查是否有绑定邮箱（老用户无邮箱 → 跳转绑定页）
-      JITApi._tursoCall("/session/email-check", { username: savedUser }).then(function(res) {
-        if (res && !res.hasEmail) {
-          localStorage.removeItem("jit_current_user");
-          window.location.replace("/login?bind=" + encodeURIComponent(savedUser));
-        }
-      }).catch(function() {});
+      // 检查是否有绑定邮箱（异步执行，不阻塞首屏头部渲染；无邮箱仍会跳转绑定页）
+      _scheduleAfterPaint(function() {
+        if (!_currentUser) return;
+        JITApi._tursoCall("/session/email-check", { username: _currentUser }).then(function(res) {
+          if (res && !res.hasEmail) {
+            localStorage.removeItem("jit_current_user");
+            window.location.replace("/login?bind=" + encodeURIComponent(_currentUser));
+          }
+        }).catch(function() {});
+      }, 80);
 
       _updateLogoutText();
-      _refreshPointsDisplay();
-      _loadNotifications();
-      // 首次登录时把 localStorage 数据迁到 Turso
-      if (!JITApi.hasMigratedToTurso()) {
-        JITApi.migrateLocalToTurso(savedUser).catch(function() {});
-      }
-      _dailyLoginBonus(); // v2.0 每日签到
-      _checkExpiredTickets(); // v2.0 过期券提醒
-      _initOutfits(); // v2.0 装扮初始化
       return;
     }
     _showLoginPrompt();
@@ -692,6 +704,18 @@ var JITApp = (function() {
     if (el && _currentUser) {
       el.textContent = _currentUser + " 退出";
     }
+    if (!_currentUser) return;
+    // 头部/侧边栏用户信息立即同步，不等 3 秒轮询
+    var name = String(_currentUser);
+    var initial = name.charAt(0) || "用";
+    var topName = document.getElementById("topbarUserName");
+    var sideName = document.getElementById("sidebarUserName");
+    var topAvatar = document.getElementById("topbarUserAvatar");
+    var sideAvatar = document.getElementById("sidebarAvatar");
+    if (topName) topName.textContent = name;
+    if (sideName) sideName.textContent = name;
+    if (topAvatar) topAvatar.textContent = initial;
+    if (sideAvatar) sideAvatar.textContent = initial;
   };
 
   var _bindEvents = function() {
@@ -1551,33 +1575,38 @@ var JITApp = (function() {
     return _loadOrders();
   };
 
+  var _applyVouchers = function(vouchers) {
+    vouchers = (vouchers || []).filter(function(v) {
+      return v.shopName !== "【聊天专用】" && v.paymentMethod !== "chat";
+    });
+    _allVouchers = vouchers;
+    _totalVouchers = vouchers.length;
+    _currentPage = 1;
+    _renderOrders();
+    _renderHistory(vouchers);
+    _updateProgressFromVouchers(vouchers);
+  };
+
   var _loadOrders = function() {
     if (!_currentUser) {
       _notifyShell("jit:vouchers-loaded");
       return Promise.resolve();
     }
+    // 先尝试用 ETag 本地缓存瞬时渲染（随后仍会异步校验更新）；无缓存则保持骨架屏
+    var peeked = (JITApi.peekVouchers ? JITApi.peekVouchers(_currentUser) : null);
+    if (peeked) {
+      _applyVouchers(peeked);
+      _notifyShell("jit:vouchers-loaded");
+    }
     return JITApi.getVouchers(_currentUser).then(function(vouchers) {
-      vouchers = vouchers || [];
-      // 过滤掉聊天专用凭证，不显示在订单列表中
-      vouchers = vouchers.filter(function(v) {
-        return v.shopName !== "【聊天专用】" && v.paymentMethod !== "chat";
-      });
-      _allVouchers = vouchers;
-      _totalVouchers = vouchers.length;
-      _currentPage = 1;
-      _renderOrders();
-      _renderHistory(vouchers);
-      _updateProgressFromVouchers(vouchers);
+      _applyVouchers(vouchers);
       _notifyShell("jit:vouchers-loaded");
     }).catch(function(err) {
       console.error("加载订单失败:", err.message);
-      _allVouchers = [];
-      _totalVouchers = 0;
-      _currentPage = 1;
-      _renderOrders();
-      _renderHistory([]);
-      _updateProgressFromVouchers([]);
-      _notifyShell("jit:vouchers-loaded");
+      if (!peeked) {
+        _applyVouchers([]);
+        _notifyShell("jit:vouchers-loaded");
+      }
     });
   };
 
@@ -4193,6 +4222,7 @@ var JITApp = (function() {
     if (!_currentUser) return Promise.resolve();
     return JITApi.getUserNotifications(_currentUser).then(function(list) {
       var badge = document.getElementById("notificationBadge");
+      var topBadge = document.getElementById("topbarNotifBadge");
       if (badge) {
         if (list && list.length > 0) {
           badge.textContent = list.length > 99 ? "99+" : String(list.length);
@@ -4200,6 +4230,9 @@ var JITApp = (function() {
         } else {
           badge.style.display = "none";
         }
+      }
+      if (topBadge) {
+        topBadge.style.display = (list && list.length > 0) ? "block" : "none";
       }
       // 若通知列表弹窗打开，则同步刷新
       var overlay = document.getElementById("notificationOverlay");

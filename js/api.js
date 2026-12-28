@@ -191,11 +191,93 @@ var JITApi = (function() {
   };
 
   var _parseFetchResult = function(resp) {
+    var etag = "";
+    try { etag = resp.headers.get("etag") || ""; } catch (e) {}
     return resp.text().then(function(txt) {
       var data = null;
       try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = null; }
-      return { ok: resp.ok, status: resp.status, text: txt, data: data };
+      return { ok: resp.ok, status: resp.status, text: txt, data: data, etag: etag };
     });
+  };
+
+  // ========== 只读接口 ETag 条件缓存（按用户隔离，落 localStorage） ==========
+  // 服务端只对只读查询返回 ETag；客户端保存 { etag, data }，下次请求携带
+  // If-None-Match，服务端返回 304 时直接复用缓存，避免重复传输与反序列化。
+  // 写操作（无 ETag）不会进入缓存；缓存命中后仍会异步向服务端校验，保证数据新鲜。
+  var _READ_CACHE_PREFIX = "jit_read_cache_v1:";
+  var _READ_CACHE_MAX = 32;
+  var _readMemCache = {};
+  var _readCacheScope = function() {
+    try {
+      var u = localStorage.getItem("jit_session_user") || localStorage.getItem("jit_current_user") || "anon";
+      return u + (window.__JIT_ADMIN_SESSION__ ? ":admin" : ":user");
+    } catch (e) { return "anon"; }
+  };
+  var _normalizeCacheBody = function(body) {
+    var b = body === undefined || body === null ? {} : body;
+    try { b = JSON.parse(JSON.stringify(b)); } catch (e) { b = {}; }
+    return b;
+  };
+  var _readCacheKeyOf = function(endpoint, action, body) {
+    return _READ_CACHE_PREFIX + _readCacheScope() + ":" + String(endpoint) + ":" + String(action) + ":" + _stableStringify(_normalizeCacheBody(body));
+  };
+  var _getReadCache = function(key) {
+    if (_readMemCache[key]) return _readMemCache[key];
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.etag || obj.data === undefined) return null;
+      _readMemCache[key] = obj;
+      return obj;
+    } catch (e) { return null; }
+  };
+  var _deleteReadCache = function(key) {
+    delete _readMemCache[key];
+    try { localStorage.removeItem(key); } catch (e) {}
+  };
+  var _pruneReadCache = function() {
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(_READ_CACHE_PREFIX) === 0) keys.push(k);
+      }
+      if (keys.length <= _READ_CACHE_MAX) return;
+      keys.sort(function(a, b) {
+        var ta = 0, tb = 0;
+        try { ta = (JSON.parse(localStorage.getItem(a)) || {}).t || 0; } catch (e) {}
+        try { tb = (JSON.parse(localStorage.getItem(b)) || {}).t || 0; } catch (e) {}
+        return ta - tb;
+      });
+      var removeN = keys.length - _READ_CACHE_MAX;
+      for (var j = 0; j < removeN; j++) {
+        delete _readMemCache[keys[j]];
+        localStorage.removeItem(keys[j]);
+      }
+    } catch (e) {}
+  };
+  var _setReadCache = function(key, etag, data) {
+    if (!etag) return;
+    var entry = { etag: String(etag), data: data, t: Date.now() };
+    _readMemCache[key] = entry;
+    try {
+      var raw = JSON.stringify(entry);
+      if (raw.length > 450 * 1024) return; // 单条过大不落盘
+      try {
+        localStorage.setItem(key, raw);
+      } catch (quotaErr) {
+        _pruneReadCache();
+        try { localStorage.setItem(key, raw); } catch (e2) {}
+      }
+      _pruneReadCache();
+    } catch (e) {}
+  };
+  var _peekReadCache = function(endpoint, body) {
+    var b = _normalizeCacheBody(body);
+    var action = _actionNameFor(endpoint, b);
+    var entry = _getReadCache(_readCacheKeyOf(endpoint, action, b));
+    return entry ? entry.data : null;
   };
 
   var _throwResponseError = function(res) {
@@ -231,16 +313,24 @@ var JITApi = (function() {
         return data;
       });
     }
+    var action = _actionNameFor(endpoint, body);
+    var cacheKey = _readCacheKeyOf(endpoint, action, body);
+    var cacheEntry = _getReadCache(cacheKey);
     return _ensureActionToken(!!isRetry).then(function(act) {
-      var action = _actionNameFor(endpoint, body);
       return _buildActionEnvelope(act, action, body).then(function(env) {
+        var headers = { "Content-Type": "application/json" };
+        if (cacheEntry && cacheEntry.etag) headers["If-None-Match"] = cacheEntry.etag;
         return _fetchWithTimeout(_tursoProxy + endpoint, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: headers,
           body: JSON.stringify(env)
         }, timeoutMs);
       });
     }).then(_parseFetchResult).then(function(res) {
+      if (res.status === 304) {
+        if (cacheEntry) return cacheEntry.data;
+        if (!isRetry) return _executeActionRequest(endpoint, payload, timeoutMs, true);
+      }
       if (!res.ok) {
         var code = res.data && res.data.code;
         var tokenProblem = res.status === 401 && (code === "ACTION_TOKEN_EXPIRED" || code === "ACTION_TOKEN_INVALID" || code === "ACTION_REQUIRED");
@@ -258,6 +348,9 @@ var JITApi = (function() {
         e.status = res.status;
         throw e;
       }
+      // 只读响应带 ETag 才缓存；写操作（无 ETag）不缓存，若本地有旧缓存则清除
+      if (res.etag) _setReadCache(cacheKey, res.etag, data);
+      else if (cacheEntry) _deleteReadCache(cacheKey);
       return data;
     });
   };
@@ -637,6 +730,17 @@ var JITApi = (function() {
         return objs.map(_dbRowToVoucherData);
       });
     });
+  };
+
+  // 同步读取凭证列表的 ETag 缓存，用于首屏瞬时渲染（随后仍会异步校验更新）
+  var _peekVouchers = function(username) {
+    var raw = _peekReadCache("/db", { op: "vouchers.list_mine", params: [String(username || "")] });
+    if (!raw || !raw.columns || !raw.rows) return null;
+    try {
+      return _tursoRowsToObjects(raw.columns, raw.rows).map(_dbRowToVoucherData);
+    } catch (e) {
+      return null;
+    }
   };
 
   var _getAllVouchers = function() {
@@ -1831,6 +1935,7 @@ var JITApi = (function() {
     _tursoCall: _tursoCall,
     adminLogin: _adminLogin,
     getVouchers: _getVouchers,
+    peekVouchers: _peekVouchers,
     getAllVouchers: _getAllVouchers,
     submitVoucher: _submitVoucher,
     submitVoucherWithImages: _submitVoucherWithImages,
@@ -1986,8 +2091,10 @@ var JITApi = (function() {
       }).catch(function() {
         console.warn("[API] 代理预热失败，将在首次请求时自动重试");
       });
-      // 同时预热游戏引擎
-      _fetchWithTimeout(_gameProxy + "/health", { method: "GET" }, 5000).catch(function() {});
+      // 游戏引擎与主代理已同域时无需重复预热
+      if (_gameProxy && _gameProxy !== _tursoProxy) {
+        _fetchWithTimeout(_gameProxy + "/health", { method: "GET" }, 5000).catch(function() {});
+      }
     },
   };
 })();

@@ -168,41 +168,50 @@ var JITPoints = (function() {
   };
 
   // ------- 对外：获取用户积分（余额走 /balance 只查自己） -------
+  var _pointsInflight = {};
   var _getUserPoints = function(username, forceCloud) {
     var cached = _loadLocal(username);
     if (cached && !forceCloud) {
       return Promise.resolve(cached);
     }
-    return _ensureAccount(username).then(function(account) {
+    // 同一用户已有请求在途时直接复用，避免首屏与定时刷新并发重复请求
+    if (_pointsInflight[username]) return _pointsInflight[username];
+    var task = _ensureAccount(username).then(function(account) {
       // 余额走代理 /balance（只能查自己，越权被拒+留痕）
       var helper = (typeof JITApi !== "undefined" && JITApi.getTursoHelpers) ? JITApi.getTursoHelpers() : null;
       var ptsP = (helper && helper.getBalance)
         ? helper.getBalance(username).then(function(r) { return r.points; }).catch(function() { return account.points || 0; })
         : Promise.resolve(account.points || 0);
-      return ptsP.then(function(pts) {
-        var rawPts = _num(pts);
-        if (rawPts < 0) {
+      // 余额与流水互不依赖，改为并行请求，缩短首屏等待
+      var logsP = _getAllLogs(username).catch(function() { return []; });
+      return Promise.all([ptsP, logsP]).then(function(pair) {
+        var pts = _num(pair[0]);
+        var logs = pair[1] || [];
+        if (pts < 0) {
           // 负积分自动归零（补一笔对冲流水，保证后续重算不会回到负数）
-          _repairNegative(username, rawPts);
-          rawPts = 0;
+          _repairNegative(username, pts);
+          pts = 0;
         }
-        pts = rawPts;
-        return _getAllLogs(username).then(function(logs) {
-          var result = {
-            username: username,
-            points: pts,
-            streakDays: account.streak_days || 0,
-            lastSignIn: account.last_sign_in || "",
-            signIns: _parseSignIns(account.sign_ins),
-            logs: logs,
-            frozen: Number(account.frozen) === 1,
-            accountId: account.id
-          };
-          _saveLocal(username, result);
-          return result;
-        });
+        var result = {
+          username: username,
+          points: pts,
+          streakDays: account.streak_days || 0,
+          lastSignIn: account.last_sign_in || "",
+          signIns: _parseSignIns(account.sign_ins),
+          logs: logs,
+          frozen: Number(account.frozen) === 1,
+          accountId: account.id
+        };
+        _saveLocal(username, result);
+        return result;
       });
     });
+    _pointsInflight[username] = task;
+    var clear = function() {
+      if (_pointsInflight[username] === task) delete _pointsInflight[username];
+    };
+    task.then(clear, clear);
+    return task;
   };
 
   // ------- 积分业务动作（唯一写入口） -------
