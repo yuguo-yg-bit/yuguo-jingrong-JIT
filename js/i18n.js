@@ -1,5 +1,6 @@
 // ============================================================
-// 界面三语言（中文 / English / 日本語）
+// 界面多语言（中文 / English / 日本語 / Polski / Dansk）
+// 默认语言：English（无本地保存偏好时）
 // 说明：
 //   - 自动翻译静态文本、placeholder/title/aria-label 与动态插入的界面文案
 //   - 客户端保存语言到 localStorage.jit_lang
@@ -11,7 +12,9 @@
   var LANGS = {
     zh: { label: "中文", htmlLang: "zh-CN" },
     en: { label: "English", htmlLang: "en" },
-    ja: { label: "日本語", htmlLang: "ja" }
+    ja: { label: "日本語", htmlLang: "ja" },
+    pl: { label: "Polski", htmlLang: "pl" },
+    da: { label: "Dansk", htmlLang: "da" }
   };
 
   // 精确词条：[English, 日本語]
@@ -765,6 +768,599 @@
     "点击进入": ["Click to enter", "クリックして入る"]
   });
 
+  // ===== 积分历史原因 / 空状态（补齐英/日/波/丹） =====
+  Object.assign(D, {
+    "暂无积分记录": ["No points records yet", "ポイント記録はまだありません"],
+    "添加一个凭证即可获得": ["Submit a voucher to earn", "証憑を1件追加すると"],
+    "完成每日「添加凭证」任务": ["Complete daily \"Add Voucher\" task", "デイリータスク「証憑追加」を完了"],
+    "完成每日「完成3次抽奖」任务": ["Complete daily \"3 draws\" task", "デイリータスク「3回抽選」を完了"],
+    "完成「消费达人」任务（月消费≥¥5000）": ["Complete \"Spending Pro\" task (monthly ≥¥5000)", "「消費達人」タスクを完了（月間5,000元以上）"],
+    "添加线上购物凭证": ["Add Online Shopping Voucher", "オンライン購入証憑を追加"],
+    "添加电器补贴凭证": ["Add Appliance Subsidy Voucher", "家電補助証憑を追加"],
+    "凭证审核通过": ["Voucher Approved", "証憑審査通過"],
+    "凭证审核通过·抽奖奖励": ["Voucher Approved · Draw Reward", "証憑審査通過・抽選報酬"],
+    "兑换幸运抽奖1次": ["Redeem 1 Lucky Draw", "ラッキー抽選1回に交換"],
+    "邀请好友奖励": ["Invite Friend Reward", "友達招待報酬"],
+    "管理员调整积分": ["Admin Points Adjustment", "管理者ポイント調整"],
+    "管理员清零积分": ["Admin Reset Points", "管理者ポイントリセット"],
+    "负积分自动归零": ["Negative Points Reset to Zero", "マイナスポイントを0に調整"],
+    "积分变动": ["Points Change", "ポイント変動"],
+    "免费抽奖": ["Free Draw", "無料抽選"]
+  });
+
+  // ===== Polski（波兰语）=====
+  var PL = {
+    "玉国金融": "Yuguo Finance",
+    "玉国金融【全球通】": "Yuguo Finance [Global]",
+    "玉国金融【全球通】 — 登录": "Yuguo Finance [Global] — Logowanie",
+    "JIT 金融活动 · 工会凭证优惠管理平台": "JIT Finanse · Platforma voucherów i rabatów związkowych",
+    "随时随地提交凭证，参与抽奖赢取优惠": "Przesyłaj vouchery w dowolnym momencie, bierz udział w losowaniach i zdobywaj rabaty",
+    "拍照上传凭证": "Prześlij zdjęcia voucherów",
+    "支持店铺照片、订单截图，GPS定位 + 手写签名": "Zdjęcia sklepu, zrzuty zamówienia, lokalizacja GPS + podpis odręczny",
+    "人工审核保障": "Ręczna weryfikacja",
+    "每份凭证管理员逐一审核，确保真实有效": "Każdy voucher jest indywidualnie weryfikowany przez administratora",
+    "刮刮乐抽奖": "Losowanie zdrapkowe",
+    "审核通过即可参与抽奖，赢取免单至 7 折优惠": "Po zatwierdzeniu weź udział w losowaniu i wygraj darmowy zakup lub rabat do 30%",
+    "积分灵活抵扣": "Elastyczne potrącanie punktów",
+    "10 积分 = 1 元，抽到需补差额时积分抵消": "10 punktów = 1 ¥, punkty pokrywają różnicę",
+    "24h 在线客服": "Wsparcie 24/7",
+    "工作台内置聊天系统，管理员实时响应": "Wbudowany czat w panelu, administrator odpowiada na bieżąco",
+    "欢迎回来": "Witaj ponownie",
+    "登录您的账户继续使用": "Zaloguj się, aby kontynuować",
+    "邮箱登录": "Logowanie e-mailem",
+    "邮箱注册": "Rejestracja e-mailem",
+    "管理员": "Administrator",
+    "邮箱/用户名": "E-mail / nazwa użytkownika",
+    "密码": "Hasło",
+    "登 录": "Zaloguj się",
+    "忘记密码？": "Nie pamiętasz hasła?",
+    "请输入您的注册邮箱，我们将发送验证码": "Podaj zarejestrowany e-mail, wyślemy kod weryfikacyjny",
+    "邮箱": "E-mail",
+    "发送验证码": "Wyślij kod",
+    "验证码已发送，请查收邮箱": "Kod wysłany. Sprawdź skrzynkę.",
+    "验证码": "Kod weryfikacyjny",
+    "新密码": "Nowe hasło",
+    "确认新密码": "Potwierdź nowe hasło",
+    "重 置 密 码": "Zresetuj hasło",
+    "重新发送验证码": "Wyślij kod ponownie",
+    "← 返回登录": "← Wróć do logowania",
+    "或 使用大平台登录": "Lub zaloguj się przez",
+    "使用 GitHub 登录": "Zaloguj się przez GitHub",
+    "姓名": "Imię i nazwisko",
+    "出生日期": "Data urodzenia",
+    "用户名": "Nazwa użytkownika",
+    "确认密码": "Potwierdź hasło",
+    "国家": "Kraj",
+    "请选择国家": "Wybierz kraj",
+    "省份": "Region",
+    "请先选择国家": "Najpierw wybierz kraj",
+    "城市": "Miasto",
+    "请先选择省份": "Najpierw wybierz region",
+    "邀请人（选填）": "Polecający (opcjonalnie)",
+    "人机验证": "Weryfikacja człowiekiem",
+    "→ 按住滑块拖到最右侧 →": "→ Przeciągnij suwak w prawo →",
+    "提交后需等待管理员审核通过方可登录": "Po wysłaniu poczekaj na zatwierdzenie przez administratora",
+    "提交注册申请": "Wyślij zgłoszenie rejestracji",
+    "验证码已发送": "Kod weryfikacyjny wysłany",
+    "请查看邮箱，输入收到的 6 位验证码": "Sprawdź e-mail i wpisz 6-cyfrowy kod",
+    "确认验证": "Potwierdź",
+    "确认绑定": "Potwierdź powiązanie",
+    "📧 绑定邮箱": "📧 Powiąż e-mail",
+    "为保障账户安全，请绑定您的邮箱": "Dla bezpieczeństwa powiąż swój e-mail",
+    "绑定后可使用邮箱登录": "Po powiązaniu możesz logować się e-mailem",
+    "此操作不可跳过，绑定后立即进入系统": "Ten krok jest wymagany. Po powiązaniu przejdziesz do systemu",
+    "请输入邮箱或用户名": "Wpisz e-mail lub nazwę użytkownika",
+    "请输入密码": "Wpisz hasło",
+    "请输入注册邮箱": "Wpisz zarejestrowany e-mail",
+    "输入 6 位验证码": "Wpisz 6-cyfrowy kod",
+    "至少8位，含字母和数字": "Min. 8 znaków, litery i cyfry",
+    "请再次输入新密码": "Powtórz nowe hasło",
+    "请输入真实姓名": "Wpisz prawdziwe imię i nazwisko",
+    "2-20个字符，用于登录": "2–20 znaków, do logowania",
+    "请再次输入密码": "Powtórz hasło",
+    "输入邀请人用户名": "Wpisz nazwę polecającego",
+    "可选，建议填写真实姓名": "Opcjonalnie, zalecane prawdziwe dane",
+    "请输入邮箱": "Wpisz e-mail",
+    "登录成功": "Zalogowano pomyślnie",
+    "请先完成人机验证": "Najpierw ukończ weryfikację człowiekiem",
+
+    "首页动态": "Aktualności",
+    "凭证管理": "Vouchery",
+    "积分中心": "Punkty",
+    "个人中心": "Profil",
+    "玉国社区": "Społeczność",
+    "我的农场": "Moja farma",
+    "抽奖福利": "Losowania i nagrody",
+    "用户": "Użytkownik",
+    "退出登录": "Wyloguj się",
+    "正在加载数据…": "Ładowanie danych…",
+    "正在加载数据...": "Ładowanie danych...",
+    "凭证订单": "Zamówienia voucherów",
+    "我的积分": "Moje punkty",
+    "抽奖券": "Bilety losowania",
+    "会员等级": "Poziom członka",
+    "添加凭证": "Dodaj voucher",
+    "🛒 添加线上购物": "🛒 Dodaj zakup online",
+    "🎁 大额电器补贴": "🎁 Dopłata do dużego AGD",
+    "进入玉国社区": "Wejdź do społeczności",
+    "📋 凭证动态": "📋 Aktywność voucherów",
+    "欢迎使用凭证管理": "Witaj w zarządzaniu voucherami",
+    "在这里提交和管理您的优惠凭证，查看订单状态": "Przesyłaj i zarządzaj voucherymi oraz sprawdzaj status zamówień",
+    "历史单据": "Historia",
+    "类型": "Typ",
+    "名称": "Nazwa",
+    "日期": "Data",
+    "中奖": "Wygrana",
+    "支付方式": "Metoda płatności",
+    "原价": "Cena oryginalna",
+    "折扣后实付": "Cena po rabacie",
+    "状态": "Status",
+    "操作": "Akcje",
+    "上一页": "Poprzednia",
+    "下一页": "Następna",
+    "没有更多订单！": "Brak kolejnych zamówień!",
+    "当前积分": "Aktualne punkty",
+    "积分明细": "Historia punktów",
+    "📋 积分流水": "📋 Historia punktów",
+    "暂无积分流水记录": "Brak historii punktów",
+    "暂无积分记录": "Brak historii punktów",
+    "添加一个凭证即可获得": "Dodaj voucher, aby zdobyć",
+    "参与社区互动、提交凭证或抽奖可获得积分": "Zdobywaj punkty za aktywność w społeczności, wysyłanie voucherów i losowania",
+    "抽奖券数量": "Liczba biletów",
+    "中奖次数": "Liczba wygranych",
+    "累计奖励价值": "Łączna wartość nagród",
+    "🎡 立即转盘抽奖": "🎡 Zakręć kołem",
+    "🎫 JIT会员优惠券": "🎫 Kupon członka JIT",
+    "📨 邀请好友": "📨 Zaproś znajomych",
+    "🎰 抽奖记录": "🎰 Historia losowań",
+    "暂无抽奖记录": "Brak historii losowań",
+    "🎰 抽奖 & 福利": "🎰 Losowania i nagrody",
+    "转盘抽奖等你来": "Koło losujące czeka",
+    "消耗积分参与转盘抽奖，赢取丰富好礼": "Wydaj punkty na koło i zdobywaj nagrody",
+    "🎁 玉国金融 · 大额电器补贴（推荐）": "🎁 Yuguo Finance · Dopłata do dużego AGD (polecane)",
+    "非抽奖模式": "Tryb bez losowania",
+    "点我去填写 →": "Wypełnij teraz →",
+    "去填写 →": "Wypełnij →",
+    "📋 积分明细 · 当前": "📋 Historia punktów · Aktualnie",
+    "完成每日「添加凭证」任务": "Wykonano dzienne zadanie „Dodaj voucher”",
+    "完成每日「完成3次抽奖」任务": "Wykonano dzienne zadanie „3 losowania”",
+    "完成「消费达人」任务（月消费≥¥5000）": "Wykonano zadanie „Mistrz wydatków” (mies. ≥ ¥5000)",
+    "添加线上购物凭证": "Dodano voucher zakupów online",
+    "添加电器补贴凭证": "Dodano voucher dopłaty AGD",
+    "凭证审核通过": "Voucher zatwierdzony",
+    "凭证审核通过·抽奖奖励": "Voucher zatwierdzony · nagroda z losowania",
+    "兑换幸运抽奖1次": "Wymieniono 1 losowanie szczęścia",
+    "邀请好友奖励": "Nagroda za zaproszenie znajomego",
+    "管理员调整积分": "Korekta punktów przez administratora",
+    "管理员清零积分": "Administrator wyzerował punkty",
+    "负积分自动归零": "Ujemne punkty wyzerowane",
+    "积分变动": "Zmiana punktów",
+    "免费抽奖": "Darmowy obrót",
+
+    "保存": "Zapisz", "取消": "Anuluj", "确定": "OK", "确认": "Potwierdź", "关闭": "Zamknij",
+    "提交": "Wyślij", "发送": "Wyślij", "搜索": "Szukaj", "全部": "Wszystkie", "返回": "Wstecz",
+    "刷新": "Odśwież", "复制": "Kopiuj", "退出": "Wyjdź", "登录": "Zaloguj się", "注册": "Zarejestruj się",
+    "积分": "Punkty", "凭证": "Voucher", "抽奖": "Losowanie", "社区": "Społeczność", "农场": "Farma",
+    "通知": "Powiadomienia", "审核通过": "Zatwierdzono", "待审核": "Oczekuje na weryfikację",
+    "审核驳回": "Odrzucono", "已完成": "Zakończono", "已取消": "Anulowano", "已支付": "Opłacono",
+    "未支付": "Nieopłacone", "积分不足": "Za mało punktów", "网络错误": "Błąd sieci",
+    "操作失败": "Operacja nie powiodła się", "操作成功": "Sukces", "保存成功": "Zapisano",
+    "提交成功": "Wysłano", "加载失败": "Błąd ładowania", "加载中...": "Ładowanie...",
+    "加载中": "Ładowanie", "请先登录": "Najpierw się zaloguj", "无权操作": "Brak uprawnień",
+    "未知错误": "Nieznany błąd", "请选择支付方式": "Wybierz metodę płatności",
+    "请手写签名": "Podpisz odręcznie", "提交中...": "Wysyłanie...", "处理中...": "Przetwarzanie...",
+    "发送中...": "Wysyłanie...", "验证中...": "Weryfikacja...", "暂无数据": "Brak danych",
+    "请输入用户名和密码": "Wpisz nazwę użytkownika i hasło",
+    "用户名或密码错误": "Nieprawidłowa nazwa użytkownika lub hasło",
+    "人机验证未通过": "Weryfikacja człowiekiem nie powiodła się",
+    "请选择支付方式": "Wybierz metodę płatności",
+    "店铺名称": "Nazwa sklepu", "店铺照片": "Zdjęcie sklepu", "订单号": "Numer zamówienia",
+    "订单类型": "Typ zamówienia", "消费金额": "Kwota zakupu", "备注": "Uwagi",
+    "地址": "Adres", "电话": "Telefon", "国家": "Kraj", "省份": "Region", "城市": "Miasto",
+    "在线客服": "Wsparcie online", "联系客服": "Kontakt z pomocą", "发送图片": "Wyślij zdjęcie",
+    "输入消息...": "Wpisz wiadomość...", "我的通知": "Moje powiadomienia", "积分规则说明": "Zasady punktów",
+    "我知道了": "Rozumiem", "知道了": "Rozumiem", "确认购买": "Potwierdź zakup", "确认花费": "Koszt punktów"
+  };
+
+  // ===== Dansk（丹麦语）=====
+  var DA = {
+    "玉国金融": "Yuguo Finance",
+    "玉国金融【全球通】": "Yuguo Finance [Global]",
+    "玉国金融【全球通】 — 登录": "Yuguo Finance [Global] — Log ind",
+    "JIT 金融活动 · 工会凭证优惠管理平台": "JIT Finans · Platform for vouchers og fagforeningsrabatter",
+    "随时随地提交凭证，参与抽奖赢取优惠": "Indsend vouchers når som helst, deltag i lotterier og vind rabatter",
+    "拍照上传凭证": "Upload voucher-billeder",
+    "支持店铺照片、订单截图，GPS定位 + 手写签名": "Butiksfotos, ordrebilleder, GPS + håndskrevet underskrift",
+    "人工审核保障": "Manuel gennemgang",
+    "每份凭证管理员逐一审核，确保真实有效": "Hver voucher gennemgås af en administrator",
+    "刮刮乐抽奖": "Skrabelotteri",
+    "审核通过即可参与抽奖，赢取免单至 7 折优惠": "Efter godkendelse kan du deltage i lotteriet og vinde gratis eller op til 30% rabat",
+    "积分灵活抵扣": "Fleksibel pointafregning",
+    "10 积分 = 1 元，抽到需补差额时积分抵消": "10 point = 1 ¥, point dækker differencen",
+    "24h 在线客服": "Support 24/7",
+    "工作台内置聊天系统，管理员实时响应": "Indbygget chat i arbejdsområdet med øjeblikkelig hjælp",
+    "欢迎回来": "Velkommen tilbage",
+    "登录您的账户继续使用": "Log ind på din konto for at fortsætte",
+    "邮箱登录": "Log ind med e-mail",
+    "邮箱注册": "Tilmeld med e-mail",
+    "管理员": "Administrator",
+    "邮箱/用户名": "E-mail / brugernavn",
+    "密码": "Adgangskode",
+    "登 录": "Log ind",
+    "忘记密码？": "Glemt adgangskode?",
+    "请输入您的注册邮箱，我们将发送验证码": "Indtast din registrerede e-mail, så sender vi en kode",
+    "邮箱": "E-mail",
+    "发送验证码": "Send kode",
+    "验证码已发送，请查收邮箱": "Kode sendt. Tjek din indbakke.",
+    "验证码": "Verifikationskode",
+    "新密码": "Ny adgangskode",
+    "确认新密码": "Bekræft ny adgangskode",
+    "重 置 密 码": "Nulstil adgangskode",
+    "重新发送验证码": "Send kode igen",
+    "← 返回登录": "← Tilbage til log ind",
+    "或 使用大平台登录": "Eller log ind med",
+    "使用 GitHub 登录": "Log ind med GitHub",
+    "姓名": "Fulde navn",
+    "出生日期": "Fødselsdato",
+    "用户名": "Brugernavn",
+    "确认密码": "Bekræft adgangskode",
+    "国家": "Land",
+    "请选择国家": "Vælg land",
+    "省份": "Region",
+    "请先选择国家": "Vælg land først",
+    "城市": "By",
+    "请先选择省份": "Vælg region først",
+    "邀请人（选填）": "Inviterer (valgfrit)",
+    "人机验证": "Menneskelig verifikation",
+    "→ 按住滑块拖到最右侧 →": "→ Træk skyderen til højre →",
+    "提交后需等待管理员审核通过方可登录": "Efter indsendelse skal du vente på administratorgodkendelse",
+    "提交注册申请": "Indsend tilmelding",
+    "验证码已发送": "Verifikationskode sendt",
+    "请查看邮箱，输入收到的 6 位验证码": "Tjek din e-mail og indtast den 6-cifrede kode",
+    "确认验证": "Bekræft",
+    "确认绑定": "Bekræft tilknytning",
+    "📧 绑定邮箱": "📧 Tilknyt e-mail",
+    "为保障账户安全，请绑定您的邮箱": "For din kontos sikkerhed, tilknyt din e-mail",
+    "绑定后可使用邮箱登录": "Efter tilknytning kan du logge ind med e-mail",
+    "此操作不可跳过，绑定后立即进入系统": "Dette trin kan ikke springes over. Du kommer ind efter tilknytning",
+    "请输入邮箱或用户名": "Indtast e-mail eller brugernavn",
+    "请输入密码": "Indtast adgangskode",
+    "请输入注册邮箱": "Indtast registreret e-mail",
+    "输入 6 位验证码": "Indtast 6-cifret kode",
+    "至少8位，含字母和数字": "Mindst 8 tegn med bogstaver og tal",
+    "请再次输入新密码": "Gentag ny adgangskode",
+    "请输入真实姓名": "Indtast dit rigtige navn",
+    "2-20个字符，用于登录": "2–20 tegn, til login",
+    "请再次输入密码": "Gentag adgangskode",
+    "输入邀请人用户名": "Indtast inviterers brugernavn",
+    "可选，建议填写真实姓名": "Valgfrit, rigtigt navn anbefales",
+    "请输入邮箱": "Indtast e-mail",
+    "登录成功": "Logget ind",
+    "请先完成人机验证": "Gennemfør først menneskelig verifikation",
+
+    "首页动态": "Hjem",
+    "凭证管理": "Vouchers",
+    "积分中心": "Point",
+    "个人中心": "Profil",
+    "玉国社区": "Fællesskab",
+    "我的农场": "Min gård",
+    "抽奖福利": "Lotteri og fordele",
+    "用户": "Bruger",
+    "退出登录": "Log ud",
+    "正在加载数据…": "Indlæser data…",
+    "正在加载数据...": "Indlæser data...",
+    "凭证订单": "Voucher-ordrer",
+    "我的积分": "Mine point",
+    "抽奖券": "Lotteribilletter",
+    "会员等级": "Medlemsniveau",
+    "添加凭证": "Tilføj voucher",
+    "🛒 添加线上购物": "🛒 Tilføj onlinekøb",
+    "🎁 大额电器补贴": "🎁 Tilskud til store hårde hvidevarer",
+    "进入玉国社区": "Gå til fællesskabet",
+    "📋 凭证动态": "📋 Voucheraktivitet",
+    "欢迎使用凭证管理": "Velkommen til voucherstyring",
+    "在这里提交和管理您的优惠凭证，查看订单状态": "Indsend og administrer dine vouchers, og se ordrestatus",
+    "历史单据": "Historik",
+    "类型": "Type",
+    "名称": "Navn",
+    "日期": "Dato",
+    "中奖": "Gevinst",
+    "支付方式": "Betalingsmetode",
+    "原价": "Originalpris",
+    "折扣后实付": "Pris efter rabat",
+    "状态": "Status",
+    "操作": "Handlinger",
+    "上一页": "Forrige",
+    "下一页": "Næste",
+    "没有更多订单！": "Ingen flere ordrer!",
+    "当前积分": "Aktuelle point",
+    "积分明细": "Pointhistorik",
+    "📋 积分流水": "📋 Pointhistorik",
+    "暂无积分流水记录": "Ingen pointhistorik endnu",
+    "暂无积分记录": "Ingen pointhistorik endnu",
+    "添加一个凭证即可获得": "Tilføj en voucher for at få",
+    "参与社区互动、提交凭证或抽奖可获得积分": "Optjen point ved fællesskabsaktivitet, vouchers eller lotterier",
+    "抽奖券数量": "Antal lotteribilletter",
+    "中奖次数": "Antal gevinster",
+    "累计奖励价值": "Samlet værdi af gevinster",
+    "🎡 立即转盘抽奖": "🎡 Snur hjulet nu",
+    "🎫 JIT会员优惠券": "🎫 JIT-medlemskupon",
+    "📨 邀请好友": "📨 Inviter venner",
+    "🎰 抽奖记录": "🎰 Lotterihistorik",
+    "暂无抽奖记录": "Ingen lotterihistorik endnu",
+    "🎰 抽奖 & 福利": "🎰 Lotteri og fordele",
+    "转盘抽奖等你来": "Hjulet venter på dig",
+    "消耗积分参与转盘抽奖，赢取丰富好礼": "Brug point på hjulet og vind flotte præmier",
+    "🎁 玉国金融 · 大额电器补贴（推荐）": "🎁 Yuguo Finance · Tilskud til store hårde hvidevarer (anbefalet)",
+    "非抽奖模式": "Uden lotteri",
+    "点我去填写 →": "Udfyld nu →",
+    "去填写 →": "Udfyld →",
+    "📋 积分明细 · 当前": "📋 Pointhistorik · Aktuelt",
+    "完成每日「添加凭证」任务": "Fuldført daglig opgave „Tilføj voucher”",
+    "完成每日「完成3次抽奖」任务": "Fuldført daglig opgave „3 lotterier”",
+    "完成「消费达人」任务（月消费≥¥5000）": "Fuldført opgaven „Forbrugsmester” (måned ≥ ¥5000)",
+    "添加线上购物凭证": "Tilføjet voucher til onlinekøb",
+    "添加电器补贴凭证": "Tilføjet voucher til hvidevaretilskud",
+    "凭证审核通过": "Voucher godkendt",
+    "凭证审核通过·抽奖奖励": "Voucher godkendt · lotterigevinst",
+    "兑换幸运抽奖1次": "Indløst 1 heldigt lotteri",
+    "邀请好友奖励": "Belønning for at invitere ven",
+    "管理员调整积分": "Administratorens pointjustering",
+    "管理员清零积分": "Administrator nulstillede point",
+    "负积分自动归零": "Negative point nulstillet",
+    "积分变动": "Pointændring",
+    "免费抽奖": "Gratis spin",
+
+    "保存": "Gem", "取消": "Annuller", "确定": "OK", "确认": "Bekræft", "关闭": "Luk",
+    "提交": "Send", "发送": "Send", "搜索": "Søg", "全部": "Alle", "返回": "Tilbage",
+    "刷新": "Opdater", "复制": "Kopier", "退出": "Forlad", "登录": "Log ind", "注册": "Tilmeld",
+    "积分": "Point", "凭证": "Voucher", "抽奖": "Lotteri", "社区": "Fællesskab", "农场": "Gård",
+    "通知": "Notifikationer", "审核通过": "Godkendt", "待审核": "Afventer gennemgang",
+    "审核驳回": "Afvist", "已完成": "Fuldført", "已取消": "Annulleret", "已支付": "Betalt",
+    "未支付": "Ikke betalt", "积分不足": "Ikke nok point", "网络错误": "Netværksfejl",
+    "操作失败": "Handlingen mislykkedes", "操作成功": "Udført", "保存成功": "Gemt",
+    "提交成功": "Sendt", "加载失败": "Indlæsning mislykkedes", "加载中...": "Indlæser...",
+    "加载中": "Indlæser", "请先登录": "Log ind først", "无权操作": "Ingen adgang",
+    "未知错误": "Ukendt fejl", "请选择支付方式": "Vælg betalingsmetode",
+    "请手写签名": "Underskriv i hånden", "提交中...": "Sender...", "处理中...": "Behandler...",
+    "发送中...": "Sender...", "验证中...": "Verificerer...", "暂无数据": "Ingen data",
+    "请输入用户名和密码": "Indtast brugernavn og adgangskode",
+    "用户名或密码错误": "Forkert brugernavn eller adgangskode",
+    "人机验证未通过": "Menneskelig verifikation mislykkedes",
+    "店铺名称": "Butiksnavn", "店铺照片": "Butiksfoto", "订单号": "Ordrenummer",
+    "订单类型": "Ordretype", "消费金额": "Købsbeløb", "备注": "Bemærkninger",
+    "地址": "Adresse", "电话": "Telefon", "国家": "Land", "省份": "Region", "城市": "By",
+    "在线客服": "Online support", "联系客服": "Kontakt support", "发送图片": "Send billede",
+    "输入消息...": "Skriv en besked...", "我的通知": "Mine notifikationer", "积分规则说明": "Pointregler",
+    "我知道了": "Forstået", "知道了": "Forstået", "确认购买": "Bekræft køb", "确认花费": "Pointpris"
+  };
+
+  Object.assign(PL, {
+    "的注册申请已提交，请等待管理员审核通过后即可登录。": "zgłoszenie rejestracji wysłane. Poczekaj na zatwierdzenie przez administratora.",
+    "请用您的邮箱完成转发验证": "Weryfikacja przez przekazanie wiadomości z Twojej skrzynki",
+    "无需验证码，请使用该邮箱发送一封邮件": "Kod nie jest potrzebny. Wyślij wiadomość e-mail z tego adresu",
+    "（或转发系统邮件）至：": "(lub przekaż wiadomość systemową) na:",
+    "邮件正文请保留这一行：": "Zostaw tę linię w treści wiadomości:",
+    "请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证": "Przekaż tę wiadomość na yuguoemail@yuconemail.cc.cd, aby zakończyć weryfikację e-mail Yuguo Finance",
+    "📧 一键写邮件": "📧 Utwórz e-mail",
+    "请发送邮件后点击下方「刷新验证状态」": "Po wysłaniu wiadomości kliknij poniżej „Odśwież status”",
+    "刷新验证状态": "Odśwież status",
+    "重新生成验证码": "Wygeneruj nowy kod",
+    "发送验证邮件": "Wyślij e-mail weryfikacyjny",
+    "已切换为转发验证模式": "Przełączono na weryfikację przez przekazanie",
+    "正文请保留：请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证": "W treści zostaw: Przekaż tę wiadomość na yuguoemail@yuconemail.cc.cd, aby zakończyć weryfikację",
+    "重新发送": "Wyślij ponownie",
+    "加载个人中心中...": "Ładowanie profilu...",
+    "加载社区动态中...": "Ładowanie społeczności...",
+    "刚刚": "Przed chwilą",
+    "还没有社区动态": "Brak postów społeczności",
+    "去玉国社区看看大家都在聊什么吧": "Wejdź do społeczności i zobacz, o czym rozmawiają",
+    "+ 添加凭证": "+ Dodaj voucher",
+    "✏️ 编辑凭证": "✏️ Edytuj voucher",
+    "🛒 线上购物": "🛒 Zakupy online",
+    "🎁 电器补贴": "🎁 Dopłata AGD",
+    "JIT会员优惠券": "Kupon członka JIT",
+    "退出": "Wyjdź",
+    "快去参与转盘抽奖，赢取丰富奖励！": "Zakręć kołem i wygrywaj nagrody!",
+    "店铺照片": "Zdjęcie sklepu",
+    "点击拍照或上传店铺照片": "Dotknij, aby zrobić lub przesłać zdjęcie sklepu",
+    "商品订单": "Zamówienie produktu",
+    "点击上传商品订单截图（支持多张）": "Prześlij zrzuty zamówienia (wiele dozwolonych)",
+    "定位信息": "Lokalizacja",
+    "获取定位": "Pobierz lokalizację",
+    "未获取定位": "Brak lokalizacji",
+    "余额金额": "Kwota",
+    "手写签名": "Podpis odręczny",
+    "清除": "Wyczyść",
+    "备注": "Uwagi",
+    "请选择订单类型": "Wybierz typ zamówienia",
+    "电器凭证（大额补贴专用）": "Voucher AGD (duża dopłata)",
+    "店铺 / 平台名称": "Nazwa sklepu / platformy",
+    "请选择电器分类": "Wybierz kategorię AGD",
+    "品牌名称": "Marka",
+    "电器商品实物照片": "Zdjęcie urządzenia",
+    "订单 / 付款截图": "Zrzut zamówienia / płatności",
+    "消费金额": "Kwota zakupu",
+    "选择购物平台": "Wybierz platformę",
+    "请选择购物平台": "Wybierz platformę zakupów",
+    "订单号": "Numer zamówienia",
+    "商品截图": "Zdjęcie produktu",
+    "购物截图": "Zrzut zakupów",
+    "添加线上购物凭证并提交审核": "Dodaj voucher zakupów online i wyślij do weryfikacji",
+    "幸运抽奖模式": "Tryb szczęśliwego losowania",
+    "翻翻乐": "Odkrywaj karty",
+    "最高奖金": "Najwyższa nagroda",
+    "翻牌区 · 点击翻牌揭晓你的折扣": "Odkryj karty, aby poznać swój rabat",
+    "中奖号码": "Wylosowane numery",
+    "你的号码": "Twoje numery",
+    "揭晓折数": "Pokaż rabat",
+    "全部翻完，点击揭晓你的折扣！": "Odkryj wszystkie karty i zobacz swój rabat!",
+    "🔔 我的通知": "🔔 Powiadomienia",
+    "通知详情": "Szczegóły powiadomienia",
+    "回复通知": "Odpowiedz",
+    "发送回复": "Wyślij odpowiedź",
+    "我的回复记录": "Moje odpowiedzi",
+    "申请加急审核": "Poproś o pilną weryfikację",
+    "凭证信息": "Informacje o voucherze",
+    "加急理由": "Powód pilnej weryfikacji",
+    "提交加急申请": "Wyślij pilny wniosek",
+    "积分抽奖转盘": "Koło losujące na punkty",
+    "积分抽一次": "Zakręć za punkty",
+    "每日免费": "Codziennie gratis",
+    "开始抽奖": "Rozpocznij losowanie",
+    "恭喜获得积分！": "Gratulacje! Zdobyto punkty!",
+    "知道了": "Rozumiem",
+    "支付提示": "Informacja o płatności",
+    "需补金额：": "Do dopłaty: ",
+    "使用积分抵消": "Użyj punktów",
+    "工会代付 · 请向工会付款": "Płatność przez związek · Zapłać związkowi",
+    "请扫码支付对应金额": "Zeskanuj kod QR i zapłać kwotę",
+    "我已付款": "Zapłaciłem",
+    "积分规则说明": "Zasady punktów",
+    "联系客服": "Kontakt z pomocą",
+    "指定凭证": "Wybrany voucher",
+    "折叠侧边栏": "Zwiń panel boczny",
+    "前往积分中心": "Przejdź do punktów",
+    "发送图片": "Wyślij zdjęcie",
+    "更多": "Więcej",
+    "请输入店铺名称": "Wpisz nazwę sklepu",
+    "请输入订单号": "Wpisz numer zamówienia",
+    "输入回复内容...": "Wpisz odpowiedź...",
+    "确认购买": "Potwierdź zakup",
+    "确认花费": "Koszt punktów",
+    "确认购买装扮": "Potwierdź zakup stylu",
+    "当前积分：0": "Aktualne punkty: 0",
+    "7折": "30% rabatu", "8折": "20% rabatu", "9折": "10% rabatu", "9.5折": "5% rabatu",
+    "10折": "Bez rabatu", "11折": "+10%", "12折": "+20%", "13折": "+30%", "14折": "+40%", "免单": "Gratis",
+    "单件 / 单订单金额 ≥": "Kwota pojedynczego produktu / zamówienia ≥",
+    "3000 元": "3000 ¥",
+    "的电器消费": "zakupu AGD",
+    "购买": "Kup",
+    "3000 元以上": "od 3000 ¥",
+    "手机": "Telefon", "笔记本电脑": "Laptop", "平板电脑": "Tablet", "耳机 / 音响": "Słuchawki / audio",
+    "智能手表 / 手环": "Smartwatch / opaska", "相机 / 摄像机": "Aparat / kamera", "电视": "Telewizor",
+    "冰箱": "Lodówka", "洗衣机": "Pralka", "空调": "Klimatyzator", "热水器": "Podgrzewacz wody",
+    "油烟机 / 燃气灶": "Okap / kuchenka", "洗碗机 / 消毒柜": "Zmywarka / sterylizator",
+    "微波炉 / 烤箱": "Mikrofalówka / piekarnik", "破壁机 / 料理机": "Blender / malakser",
+    "空气净化器 / 加湿器": "Oczyszczacz / nawilżacz", "扫地机器人 / 洗地机": "Robot sprzątający / mop",
+    "其他大家电": "Inne duże AGD", "淘宝": "Taobao", "抖音": "Douyin", "京东": "JD.com",
+    "拼多多": "Pinduoduo", "其他": "Inne", "中国体育彩票": "China Sports Lottery",
+    "消耗": "Koszt", "45 积分": "45 pkt", "分": "pkt", "当前：": "Aktualnie: "
+  });
+
+  Object.assign(DA, {
+    "的注册申请已提交，请等待管理员审核通过后即可登录。": "tilmeldingsanmodning sendt. Vent på administratorgodkendelse før login.",
+    "请用您的邮箱完成转发验证": "Gennemfør verificering ved at videresende en mail fra din indbakke",
+    "无需验证码，请使用该邮箱发送一封邮件": "Ingen kode nødvendig. Send en e-mail fra denne adresse",
+    "（或转发系统邮件）至：": "(eller videresend systemmail) til:",
+    "邮件正文请保留这一行：": "Behold denne linje i mailens brødtekst:",
+    "请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证": "Videresend denne mail til yuguoemail@yuconemail.cc.cd for at fuldføre e-mailverificering",
+    "📧 一键写邮件": "📧 Skriv e-mail",
+    "请发送邮件后点击下方「刷新验证状态」": "Efter afsendelse klik på „Opdater status” nedenfor",
+    "刷新验证状态": "Opdater status",
+    "重新生成验证码": "Generer ny kode",
+    "发送验证邮件": "Send verificeringsmail",
+    "已切换为转发验证模式": "Skiftet til videreSendelsesverificering",
+    "正文请保留：请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证": "Behold i brødtekst: Videresend denne mail til yuguoemail@yuconemail.cc.cd for at fuldføre verificering",
+    "重新发送": "Send igen",
+    "加载个人中心中...": "Indlæser profil...",
+    "加载社区动态中...": "Indlæser fællesskab...",
+    "刚刚": "Lige nu",
+    "还没有社区动态": "Ingen opslag i fællesskabet endnu",
+    "去玉国社区看看大家都在聊什么吧": "Gå til fællesskabet og se, hvad folk taler om",
+    "+ 添加凭证": "+ Tilføj voucher",
+    "✏️ 编辑凭证": "✏️ Rediger voucher",
+    "🛒 线上购物": "🛒 Onlinekøb",
+    "🎁 电器补贴": "🎁 Hvidevaretilskud",
+    "JIT会员优惠券": "JIT-medlemskupon",
+    "退出": "Forlad",
+    "快去参与转盘抽奖，赢取丰富奖励！": "Snur hjulet og vind flotte præmier!",
+    "店铺照片": "Butiksfoto",
+    "点击拍照或上传店铺照片": "Tryk for at tage eller uploade et butiksfoto",
+    "商品订单": "Produktordre",
+    "点击上传商品订单截图（支持多张）": "Upload ordrebilleder (flere tilladt)",
+    "定位信息": "Placering",
+    "获取定位": "Hent placering",
+    "未获取定位": "Ingen placering",
+    "余额金额": "Beløb",
+    "手写签名": "Håndskrevet underskrift",
+    "清除": "Ryd",
+    "备注": "Bemærkninger",
+    "请选择订单类型": "Vælg ordretype",
+    "电器凭证（大额补贴专用）": "Hvidevarevoucher (stort tilskud)",
+    "店铺 / 平台名称": "Butik / platform",
+    "请选择电器分类": "Vælg hvidevarekategori",
+    "品牌名称": "Mærke",
+    "电器商品实物照片": "Foto af hvidevare",
+    "订单 / 付款截图": "Ordre- / betalingsbillede",
+    "消费金额": "Købsbeløb",
+    "选择购物平台": "Vælg platform",
+    "请选择购物平台": "Vælg indkøbsplatform",
+    "订单号": "Ordrenummer",
+    "商品截图": "Produktbillede",
+    "购物截图": "Indkøbsbillede",
+    "添加线上购物凭证并提交审核": "Tilføj onlinekøbsvoucher og send til gennemgang",
+    "幸运抽奖模式": "Heldigt lotteri-tilstand",
+    "翻翻乐": "Vend kort",
+    "最高奖金": "Største gevinst",
+    "翻牌区 · 点击翻牌揭晓你的折扣": "Vend kort for at se din rabat",
+    "中奖号码": "Vindernumre",
+    "你的号码": "Dine numre",
+    "揭晓折数": "Vis rabat",
+    "全部翻完，点击揭晓你的折扣！": "Vend alle kort og se din rabat!",
+    "🔔 我的通知": "🔔 Notifikationer",
+    "通知详情": "Notifikationsdetaljer",
+    "回复通知": "Svar",
+    "发送回复": "Send svar",
+    "我的回复记录": "Mine svar",
+    "申请加急审核": "Anmod om hastegennemgang",
+    "凭证信息": "Voucherinfo",
+    "加急理由": "Årsag til hastegennemgang",
+    "提交加急申请": "Send hasteanmodning",
+    "积分抽奖转盘": "Point-hjul",
+    "积分抽一次": "Spin for point",
+    "每日免费": "Dagligt gratis",
+    "开始抽奖": "Start lotteri",
+    "恭喜获得积分！": "Tillykke! Du fik point!",
+    "知道了": "Forstået",
+    "支付提示": "Betalingsinfo",
+    "需补金额：": "Beløb at betale: ",
+    "使用积分抵消": "Brug point",
+    "工会代付 · 请向工会付款": "Fagforeningsbetaling · Betal til fagforeningen",
+    "请扫码支付对应金额": "Scan QR-koden og betal beløbet",
+    "我已付款": "Jeg har betalt",
+    "积分规则说明": "Pointregler",
+    "联系客服": "Kontakt support",
+    "指定凭证": "Valgt voucher",
+    "折叠侧边栏": "Skjul sidepanel",
+    "前往积分中心": "Gå til point",
+    "发送图片": "Send billede",
+    "更多": "Mere",
+    "请输入店铺名称": "Indtast butiksnavn",
+    "请输入订单号": "Indtast ordrenummer",
+    "输入回复内容...": "Skriv svar...",
+    "确认购买": "Bekræft køb",
+    "确认花费": "Pointpris",
+    "确认购买装扮": "Bekræft køb af outfit",
+    "当前积分：0": "Aktuelle point: 0",
+    "7折": "30% rabat", "8折": "20% rabat", "9折": "10% rabat", "9.5折": "5% rabat",
+    "10折": "Ingen rabat", "11折": "+10%", "12折": "+20%", "13折": "+30%", "14折": "+40%", "免单": "Gratis",
+    "单件 / 单订单金额 ≥": "Beløb pr. vare / ordre ≥",
+    "3000 元": "3000 ¥",
+    "的电器消费": "hvidevarekøb",
+    "购买": "Køb",
+    "3000 元以上": "fra 3000 ¥",
+    "手机": "Telefon", "笔记本电脑": "Bærbar", "平板电脑": "Tablet", "耳机 / 音响": "Høretelefoner / lyd",
+    "智能手表 / 手环": "Smartwatch / armbånd", "相机 / 摄像机": "Kamera / videokamera", "电视": "TV",
+    "冰箱": "Køleskab", "洗衣机": "Vaskemaskine", "空调": "Klimaanlæg", "热水器": "Vandvarmer",
+    "油烟机 / 燃气灶": "Emhætte / gaskomfur", "洗碗机 / 消毒柜": "Opvaskemaskine / steriliseringsskab",
+    "微波炉 / 烤箱": "Mikrobølgeovn / ovn", "破壁机 / 料理机": "Blender / foodprocessor",
+    "空气净化器 / 加湿器": "Luftrenser / luftfugter", "扫地机器人 / 洗地机": "Robotsuger / gulvvasker",
+    "其他大家电": "Andre store hvidevarer", "淘宝": "Taobao", "抖音": "Douyin", "京东": "JD.com",
+    "拼多多": "Pinduoduo", "其他": "Andet", "中国体育彩票": "China Sports Lottery",
+    "消耗": "Koster", "45 积分": "45 point", "分": "point", "当前：": "Aktuelt: "
+  });
+
   // 短语表（长词优先），用于组合型文案的兜底翻译
   var G = [
     ["玉国金融【全球通】", "Yuguo Finance [Global]", "玉国金融【グローバル】"],
@@ -878,9 +1474,9 @@
     ["小时", " hour", "時間"]
   ].sort(function (a, b) { return b[0].length - a[0].length; });
 
-  var currentLang = "zh";
+  var currentLang = "en";
   try {
-    var saved = localStorage.getItem("jit_lang");
+    var saved = localStorage.getItem("jit_lang_v2");
     if (saved && LANGS[saved]) currentLang = saved;
   } catch (e) {}
 
@@ -895,31 +1491,115 @@
     return lang === "ja" ? pair[1] : pair[0];
   }
 
+  function pickGlossary(entry, lang) {
+    if (lang === "ja") return entry[2] || entry[1];
+    return entry[1];
+  }
+
   function translateCore(core, lang) {
     if (!core || lang === "zh" || !/[\u4e00-\u9fff]/.test(core)) return null;
-    if (D[core]) return pick(D[core], lang);
-    // 动态数字模式
+    if (D[core]) {
+      if (lang === "pl" && PL[core]) return PL[core];
+      if (lang === "da" && DA[core]) return DA[core];
+      return pick(D[core], lang);
+    }
+    if (lang === "pl" && PL[core]) return PL[core];
+    if (lang === "da" && DA[core]) return DA[core];
+    // 动态数字/积分历史原因模式
     var m;
-    if ((m = core.match(/^第\s*(\d+)\s*页$/))) return lang === "ja" ? m[1] + " ページ" : "Page " + m[1];
-    if ((m = core.match(/^共\s*(\d+)\s*条?(?:记录)?$/))) return lang === "ja" ? "全" + m[1] + "件" : m[1] + " items";
-    if ((m = core.match(/^(\d+)\s*级IT会员$/))) return lang === "ja" ? "IT会員 Lv." + m[1] : "Lv." + m[1] + " IT Member";
-    if ((m = core.match(/^(\d+)\s*级$/))) return lang === "ja" ? "Lv." + m[1] : "Lv." + m[1];
-    if ((m = core.match(/^(\d+)\s*积分$/))) return lang === "ja" ? m[1] + " ポイント" : m[1] + " pts";
-    if ((m = core.match(/^(\d+)\s*张$/))) return lang === "ja" ? m[1] + " 枚" : m[1] + " ticket" + (m[1] === "1" ? "" : "s");
+    if ((m = core.match(/^第\s*(\d+)\s*页$/))) {
+      if (lang === "ja") return m[1] + " ページ";
+      if (lang === "pl") return "Strona " + m[1];
+      if (lang === "da") return "Side " + m[1];
+      return "Page " + m[1];
+    }
+    if ((m = core.match(/^共\s*(\d+)\s*条?(?:记录)?$/))) {
+      if (lang === "ja") return "全" + m[1] + "件";
+      if (lang === "pl") return m[1] + " elementów";
+      if (lang === "da") return m[1] + " elementer";
+      return m[1] + " items";
+    }
+    if ((m = core.match(/^(\d+)\s*级IT会员$/))) {
+      if (lang === "ja") return "IT会員 Lv." + m[1];
+      if (lang === "pl") return "Członek IT Lv." + m[1];
+      if (lang === "da") return "IT-medlem Lv." + m[1];
+      return "Lv." + m[1] + " IT Member";
+    }
+    if ((m = core.match(/^(\d+)\s*级$/))) return "Lv." + m[1];
+    if ((m = core.match(/^(\d+)\s*积分$/))) {
+      if (lang === "ja") return m[1] + " ポイント";
+      if (lang === "pl") return m[1] + " pkt";
+      if (lang === "da") return m[1] + " point";
+      return m[1] + " pts";
+    }
+    if ((m = core.match(/^(\d+)\s*张$/))) {
+      if (lang === "ja") return m[1] + " 枚";
+      if (lang === "pl") return m[1] + " biletów";
+      if (lang === "da") return m[1] + " billetter";
+      return m[1] + " ticket" + (m[1] === "1" ? "" : "s");
+    }
     if ((m = core.match(/^(\d+)\s*秒后(.+)$/))) {
       var rest = translateString(m[2], lang);
-      return lang === "ja" ? m[1] + "秒後に" + (rest || m[2]) : "In " + m[1] + "s: " + (rest || m[2]);
+      if (lang === "ja") return m[1] + "秒後に" + (rest || m[2]);
+      if (lang === "pl") return "Za " + m[1] + " s: " + (rest || m[2]);
+      if (lang === "da") return "Om " + m[1] + " s: " + (rest || m[2]);
+      return "In " + m[1] + "s: " + (rest || m[2]);
+    }
+    // 积分历史记录中的动态原因
+    if ((m = core.match(/^连续打卡(\d+)天奖励$/))) {
+      if (lang === "ja") return "連続チェックイン" + m[1] + "日ボーナス";
+      if (lang === "pl") return "Premia za " + m[1] + " dni z rzędu";
+      if (lang === "da") return "Bonus for " + m[1] + " dages streak";
+      return "Check-in streak " + m[1] + " days bonus";
+    }
+    if ((m = core.match(/^连续(\d+)天添加凭证奖励$/))) {
+      if (lang === "ja") return m[1] + "日連続証憑追加ボーナス";
+      if (lang === "pl") return "Premia za " + m[1] + " dni dodawania voucherów";
+      if (lang === "da") return "Bonus for " + m[1] + " dages voucher-tilføjelse";
+      return m[1] + "-day voucher streak bonus";
+    }
+    if ((m = core.match(/^积分抵消¥([0-9.]+)$/))) {
+      if (lang === "ja") return "ポイント相殺 ¥" + m[1];
+      if (lang === "pl") return "Potrącenie punktów ¥" + m[1];
+      if (lang === "da") return "Pointafregning ¥" + m[1];
+      return "Points offset ¥" + m[1];
+    }
+    if ((m = core.match(/^用积分抵消 ¥([0-9.]+) 支付差额$/))) {
+      if (lang === "ja") return "ポイントで ¥" + m[1] + " の差額を相殺";
+      if (lang === "pl") return "Punkty pokrywają różnicę ¥" + m[1];
+      if (lang === "da") return "Point dækker differencen ¥" + m[1];
+      return "Points offset ¥" + m[1] + " difference";
+    }
+    if ((m = core.match(/^转盘免费抽奖 (.+)$/))) {
+      var pz = translateCore(m[1], lang) || m[1];
+      if (lang === "ja") return "ルーレット無料抽選 " + pz;
+      if (lang === "pl") return "Darmowy obrót kołem " + pz;
+      if (lang === "da") return "Gratis hjulspin " + pz;
+      return "Free wheel spin " + pz;
+    }
+    if ((m = core.match(/^转盘抽奖 (.+)（消耗(\d+)积分）$/))) {
+      var pz2 = translateCore(m[1], lang) || m[1];
+      if (lang === "ja") return "ルーレット抽選 " + pz2 + "（" + m[2] + "ポイント消費）";
+      if (lang === "pl") return "Obrót kołem " + pz2 + " (koszt " + m[2] + " pkt)";
+      if (lang === "da") return "Hjulspin " + pz2 + " (" + m[2] + " point)";
+      return "Wheel spin " + pz2 + " (" + m[2] + " pts)";
+    }
+    if ((m = core.match(/^解锁装扮: (.+)$/))) {
+      if (lang === "ja") return "アバター解放: " + m[1];
+      if (lang === "pl") return "Odblokowano styl: " + m[1];
+      if (lang === "da") return "Låste outfit op: " + m[1];
+      return "Unlocked outfit: " + m[1];
     }
     var out = core;
     for (var i = 0; i < G.length; i++) {
       var src = G[i][0];
       if (out.indexOf(src) !== -1) {
-        out = out.split(src).join(pick([G[i][1], G[i][2]], lang));
+        out = out.split(src).join(pickGlossary(G[i], lang));
       }
     }
     if (out === core) return null;
-    // 英文模式下避免出现中英混杂的半成品翻译：不能完整翻译时保留中文
-    if (lang === "en" && /[\u4e00-\u9fff]/.test(out)) return null;
+    // 避免中英/中波/中丹混杂的半成品翻译：不能完整翻译时保留中文
+    if (lang !== "ja" && /[\u4e00-\u9fff]/.test(out)) return null;
     return out;
   }
 
@@ -1062,7 +1742,7 @@
   function setLang(lang) {
     if (!LANGS[lang]) return;
     currentLang = lang;
-    try { localStorage.setItem("jit_lang", lang); } catch (e) {}
+    try { localStorage.setItem("jit_lang_v2", lang); } catch (e) {}
     applyAll();
     closeMenu();
   }
@@ -1084,6 +1764,8 @@
       '<button type="button" data-lang="zh">中文</button>' +
       '<button type="button" data-lang="en">English</button>' +
       '<button type="button" data-lang="ja">日本語</button>' +
+      '<button type="button" data-lang="pl">Polski</button>' +
+      '<button type="button" data-lang="da">Dansk</button>' +
       '</div>';
     document.body.appendChild(wrap);
     var style = document.createElement("style");
