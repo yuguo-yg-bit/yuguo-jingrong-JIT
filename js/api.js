@@ -169,6 +169,9 @@ var JITApi = (function() {
 
   var _buildActionEnvelope = function(act, action, payload) {
     var body = payload === undefined ? {} : payload;
+    // 与网络传输保持一致：先做一次 JSON 归一化（去掉 undefined / 转成可序列化值），
+    // 否则前后端对 payload 计算出的摘要可能不一致。
+    try { body = JSON.parse(JSON.stringify(body)); } catch (e) { body = {}; }
     return _sha256hex(_stableStringify(body)).then(function(payloadHash) {
       var userHash = act.userHash || "";
       if (!userHash) return _sha256hex("jit:user:" + _currentOperator()).then(function(uh) { return { uh: uh, ph: payloadHash }; });
