@@ -284,6 +284,20 @@
   flex-shrink: 0;
 }
 
+/* 注册/登录框顶部红色提示 */
+.reg-warning-banner {
+  background: rgba(248,81,73,0.12);
+  border: 1px solid rgba(248,81,73,0.55);
+  color: #ff7b72;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+}
+
 /* OAuth 待审核提示 */
 .oauth-pending-banner {
   display: none;
@@ -352,7 +366,7 @@
 <!-- Cloudflare Turnstile：Execute 模式，需用户点击才触发验证 -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="js/site-gate.js?v=1.0.3" defer></script>
-<script src="js/i18n.js?v=1.3.0" defer></script>
+<script src="js/i18n.js?v=1.4.0" defer></script>
 </head>
 <body>
 <div class="bg-grid"></div>
@@ -410,6 +424,7 @@
   <!-- ===== 右侧表单区 ===== -->
   <div class="login-form-side">
     <div class="login-card">
+      <div class="reg-warning-banner" id="regWarningBanner">⚠️ 非内部人员请勿参与注册</div>
       <div class="login-card-header">
         <h2 id="loginCardTitle">欢迎回来</h2>
         <p id="loginCardSub">登录您的账户继续使用</p>
@@ -629,6 +644,7 @@
 
         <div id="regTurnstile" style="display:flex;justify-content:center;margin:4px 0 12px;"></div>
         <button class="btn-submit" id="btnEmailRegister" style="width:100%;margin-top:12px;">发送验证邮件</button>
+        <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;">提交后需等待管理员审核通过方可登录</div>
       </div>
     </div>
     <!-- 邮箱绑定弹窗（老用户无邮箱时强制弹出） -->
@@ -786,8 +802,9 @@ if (window.turnstile) {
     document.getElementById("panelLogin").classList.toggle("active", isLogin);
     document.getElementById("panelEmailRegister").classList.toggle("active", isEmail);
     document.getElementById("loginCardTitle").textContent = isEmail ? "邮箱注册" : "用户登录";
-    document.getElementById("loginCardSub").textContent = isEmail ? "使用邮箱注册，验证后立即放行" : "使用邮箱登录您的账户";
+    document.getElementById("loginCardSub").textContent = isEmail ? "使用邮箱注册，提交后需管理员审核" : "使用邮箱登录您的账户";
     document.getElementById("loginError").style.display = "none";
+    document.getElementById("loginError").style.color = "";
     var emailErr = document.getElementById("emailRegError");
     if (emailErr) emailErr.style.display = "none";
   };
@@ -843,11 +860,31 @@ if (window.turnstile) {
     return "work.html";
   };
 
+  // 地区提示：中国大陆 IP 登录成功后先跳转提示页，由用户选择「返回」或「仍要登录」
+  var REGION_NOTICE_PAGE = "region-restricted.html";
+  function _setRegionFlag(flag) {
+    try {
+      if (flag) localStorage.setItem("jit_region_restricted", "1");
+      else localStorage.removeItem("jit_region_restricted");
+    } catch (e) {}
+  }
+  function _goAfterLogin() {
+    var target = _postLoginUrl();
+    var restricted = false;
+    try { restricted = localStorage.getItem("jit_region_restricted") === "1"; } catch (e) {}
+    if (restricted) {
+      window.location.replace(REGION_NOTICE_PAGE + "?next=" + encodeURIComponent(target));
+      return;
+    }
+    window.location.replace(target);
+  }
+
   // ========= 登录逻辑 =========
   document.getElementById("btnLogin").addEventListener("click", function() {
     var username = document.getElementById("loginUsername").value.trim();
     var password = document.getElementById("loginPassword").value.trim();
     var errorEl = document.getElementById("loginError");
+    errorEl.style.color = "";
 
     if (!username || !password) {
       errorEl.style.display = "block";
@@ -881,6 +918,7 @@ if (window.turnstile) {
     btn.textContent = "验证中...";
     JITApi.login(username, password, "user", tsToken).then(function(res) {
       if (res && res.ok) {
+        _setRegionFlag(!!res.regionRestricted);
         localStorage.setItem("jit_current_user", res.username);
         if (res.emailBindingRequired) {
           // 老用户无邮箱 → 弹出绑定弹窗
@@ -890,7 +928,7 @@ if (window.turnstile) {
           return;
         }
         _showToast("登录成功", "success");
-        setTimeout(function() { window.location.replace(_postLoginUrl()); }, 600);
+        setTimeout(_goAfterLogin, 600);
         return;
       }
       _resetTurnstile("loginTurnstile");
@@ -1136,7 +1174,7 @@ if (window.turnstile) {
     document.getElementById("emailBindOverlay").style.display = "none";
     localStorage.setItem("jit_current_user", _emailBindUsername);
     _showToast("邮箱绑定成功，正在进入系统", "success");
-    setTimeout(function() { window.location.replace(_postLoginUrl()); }, 600);
+    setTimeout(_goAfterLogin, 600);
   }
 
   document.getElementById("btnSendBindCode").addEventListener("click", function() {
@@ -1592,6 +1630,7 @@ if (window.turnstile) {
     JITApi.verifyEmailCode(_emailRegEmail, code).then(function(res) {
       if (res.verified && res.oauth_token) {
         btn.textContent = "验证通过！";
+        _setRegionFlag(!!res.regionRestricted);
         var tokenData = { token: res.oauth_token, username: res.username, provider: "email" };
         localStorage.setItem("jit_oauth_session", JSON.stringify(tokenData));
         localStorage.setItem("jit_oauth_token", res.oauth_token);
@@ -1601,7 +1640,23 @@ if (window.turnstile) {
         localStorage.setItem("jit_session_user", res.username);
         localStorage.setItem("jit_session_role", "user");
         _showToast("验证通过，正在登录...", "success");
-        setTimeout(function() { window.location.href = _postLoginUrl(); }, 500);
+        setTimeout(_goAfterLogin, 500);
+      } else if (res.verified && (res.pendingReview || res.needReview)) {
+        // 注册需管理员审核：验证通过后不自动登录
+        btn.textContent = "验证通过";
+        var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
+        var loginUserEl = document.getElementById("loginUsername");
+        if (loginUserEl && uname) loginUserEl.value = uname;
+        _showToast("邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录", "success");
+        _switchTab("login");
+        var loginErrEl = document.getElementById("loginError");
+        if (loginErrEl) {
+          loginErrEl.style.display = "block";
+          loginErrEl.style.color = "var(--success)";
+          loginErrEl.textContent = "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录";
+        }
+        btn.disabled = false;
+        btn.textContent = "确认验证";
       } else {
         _showToast(res.error || "验证码错误", "error");
         btn.disabled = false;
@@ -1624,7 +1679,14 @@ if (window.turnstile) {
     statusEl.style.color = "var(--text-secondary)";
 
     JITApi.checkEmailRegister(_emailRegEmail).then(function(res) {
-      if (res.verified) {
+      if (res.verified && res.pendingReview) {
+        // 注册需管理员审核：邮箱已验证，但需等待管理员审核通过后才能登录
+        statusEl.innerHTML = '<span style="color:var(--success);">邮箱验证通过！注册申请已提交，请等待管理员审核通过后登录。</span>';
+        var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
+        var loginUserEl = document.getElementById("loginUsername");
+        if (loginUserEl && uname) loginUserEl.value = uname;
+        _showToast("邮箱验证通过，请等待管理员审核通过后登录", "success");
+      } else if (res.verified) {
         // 安全：该接口不再下发登录 Token，验证通过后回到登录页用密码登录
         statusEl.innerHTML = '<span style="color:var(--success);">邮箱验证通过！请使用注册密码登录。</span>';
         var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
@@ -1728,6 +1790,7 @@ if (window.turnstile) {
     var oauthToken = params.get("oauth_token");
     var oauthPending = params.get("oauth_pending");
     var oauthError = params.get("oauth_error");
+    var oauthRegion = params.get("region") || "";
     var oauthState = params.get("state");
     var emailToken = params.get("email_token");
     var emailParam = params.get("email");
@@ -1765,6 +1828,7 @@ if (window.turnstile) {
         body: JSON.stringify({ token: emailToken, email: emailParam })
       }).then(function(r) { return r.json(); }).then(function(data) {
         if (data.oauth_token) {
+          _setRegionFlag(!!data.regionRestricted);
           return JITApi.oauthVerifyToken(data.oauth_token);
         } else if (data.pending) {
           var pendingBanner = document.getElementById("oauthPendingBanner");
@@ -1779,7 +1843,7 @@ if (window.turnstile) {
         if (result && result.username) {
           localStorage.setItem("jit_current_user", result.username);
           _showToast("登录成功，欢迎 " + result.username, "success");
-          setTimeout(function() { window.location.replace(_postLoginUrl()); }, 600);
+          setTimeout(_goAfterLogin, 600);
         }
       }).catch(function(err) {
         var errorBanner = document.getElementById("oauthErrorBanner");
@@ -1795,11 +1859,12 @@ if (window.turnstile) {
       var btn = document.getElementById("btnGitHubLogin");
       btn.disabled = true;
       btn.textContent = "验证中...";
+      _setRegionFlag(oauthRegion === "CN");
       JITApi.oauthVerifyToken(oauthToken).then(function(result) {
         if (result && result.username) {
           localStorage.setItem("jit_current_user", result.username);
           _showToast("登录成功，欢迎 " + result.username, "success");
-          setTimeout(function() { window.location.replace(_postLoginUrl()); }, 600);
+          setTimeout(_goAfterLogin, 600);
         }
       }).catch(function(err) {
         var errorBanner = document.getElementById("oauthErrorBanner");

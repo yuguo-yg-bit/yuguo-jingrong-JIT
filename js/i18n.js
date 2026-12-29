@@ -1200,8 +1200,34 @@
     "空": ["Empty","空"]
   });
 
+  // ===== 注册提示与地区提示文案 =====
+  Object.assign(D, {
+    "⚠️ 非内部人员请勿参与注册": ["⚠️ Registration is for internal personnel only","⚠️ 社内関係者以外の登録はご遠慮ください"],
+    "非内部人员请勿参与注册": ["Registration is for internal personnel only","社内関係者以外の登録はご遠慮ください"],
+    "使用邮箱注册，提交后需管理员审核": ["Sign up with email; admin approval is required after submission","メールで登録してください。送信後、管理者の承認が必要です"],
+    "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": ["Email verified. Your registration has been submitted. Please wait for admin approval before signing in.","メール認証が完了しました。登録申請を送信しました。管理者の承認後にログインできます。"],
+    "邮箱验证通过，请等待管理员审核通过后登录": ["Email verified. Please wait for admin approval before signing in.","メール認証が完了しました。管理者の承認後にログインできます。"],
+    "注册申请已提交，请等待管理员审核通过后登录": ["Your registration has been submitted. Please wait for admin approval before signing in.","登録申請を送信しました。管理者の承認後にログインできます。"],
+    "邮箱验证通过！注册申请已提交，请等待管理员审核通过后登录。": ["Email verified! Your registration has been submitted. Please wait for admin approval before signing in.","メール認証が完了しました！登録申請を送信しました。管理者の承認後にログインできます。"],
+    "我们不向中国大陆提供服务": ["We Do Not Provide Services to Mainland China","中国本土（大陸）へのサービスは提供していません"],
+    "根据服务规则，我们目前暂不向中国大陆地区提供本平台服务。": ["Under our service rules, we currently do not provide this platform's services to Mainland China.","サービス規約により、現在、中国本土（大陸）地域には本プラットフォームのサービスを提供していません。"],
+    "如您仍要继续登录，请点击下方「仍要登录」。": ["If you still wish to sign in, click “Still Sign In” below.","それでもログインを続ける場合は、下の「ログインを続ける」をクリックしてください。"],
+    "仍要登录": ["Still Sign In","ログインを続ける"]
+  });
+
   // ===== Polski（波兰语）=====
   var PL = {
+    "⚠️ 非内部人员请勿参与注册": "⚠️ Rejestracja tylko dla personelu wewnętrznego",
+    "非内部人员请勿参与注册": "Rejestracja tylko dla personelu wewnętrznego",
+    "使用邮箱注册，提交后需管理员审核": "Rejestracja e-mailem – po przesłaniu wymagana jest zgoda administratora",
+    "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": "E-mail zweryfikowany. Rejestracja została przesłana. Poczekaj na zatwierdzenie przez administratora, zanim się zalogujesz.",
+    "邮箱验证通过，请等待管理员审核通过后登录": "E-mail zweryfikowany. Poczekaj na zatwierdzenie przez administratora przed zalogowaniem.",
+    "注册申请已提交，请等待管理员审核通过后登录": "Rejestracja została przesłana. Poczekaj na zatwierdzenie przez administratora przed zalogowaniem.",
+    "邮箱验证通过！注册申请已提交，请等待管理员审核通过后登录。": "E-mail zweryfikowany! Rejestracja została przesłana. Poczekaj na zatwierdzenie przez administratora przed zalogowaniem.",
+    "我们不向中国大陆提供服务": "Nie świadczymy usług w Chinach kontynentalnych",
+    "根据服务规则，我们目前暂不向中国大陆地区提供本平台服务。": "Zgodnie z regulaminem usług obecnie nie świadczymy usług tej platformy w Chinach kontynentalnych.",
+    "如您仍要继续登录，请点击下方「仍要登录」。": "Jeśli nadal chcesz się zalogować, kliknij poniżej „Nadal się zaloguj”.",
+    "仍要登录": "Nadal się zaloguj",
     "玉国金融": "Yuguo Finance",
     "玉国金融【全球通】": "Yuguo Finance [Global]",
     "玉国金融【全球通】 — 登录": "Yuguo Finance [Global] — Logowanie",
@@ -1382,6 +1408,17 @@
 
   // ===== Dansk（丹麦语）=====
   var DA = {
+    "⚠️ 非内部人员请勿参与注册": "⚠️ Registrering er kun for internt personale",
+    "非内部人员请勿参与注册": "Registrering er kun for internt personale",
+    "使用邮箱注册，提交后需管理员审核": "Tilmeld dig med e-mail – der kræves administratorgodkendelse efter indsendelse",
+    "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": "E-mail bekræftet. Din registrering er indsendt. Vent venligst på administratorens godkendelse, før du logger ind.",
+    "邮箱验证通过，请等待管理员审核通过后登录": "E-mail bekræftet. Vent venligst på administratorens godkendelse, før du logger ind.",
+    "注册申请已提交，请等待管理员审核通过后登录": "Din registrering er indsendt. Vent venligst på administratorens godkendelse, før du logger ind.",
+    "邮箱验证通过！注册申请已提交，请等待管理员审核通过后登录。": "E-mail bekræftet! Din registrering er indsendt. Vent venligst på administratorens godkendelse, før du logger ind.",
+    "我们不向中国大陆提供服务": "Vi leverer ikke tjenester til det kontinentale Kina",
+    "根据服务规则，我们目前暂不向中国大陆地区提供本平台服务。": "I henhold til vores servicevilkår leverer vi i øjeblikket ikke denne platforms tjenester til det kontinentale Kina.",
+    "如您仍要继续登录，请点击下方「仍要登录」。": "Hvis du stadig ønsker at logge ind, klik på »Fortsæt login« nedenfor.",
+    "仍要登录": "Fortsæt login",
     "玉国金融": "Yuguo Finance",
     "玉国金融【全球通】": "Yuguo Finance [Global]",
     "玉国金融【全球通】 — 登录": "Yuguo Finance [Global] — Log ind",
