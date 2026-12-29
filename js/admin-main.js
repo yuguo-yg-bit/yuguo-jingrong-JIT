@@ -1558,6 +1558,85 @@ var JITAdmin = (function() {
     });
   };
 
+  // ========= 换绑邮箱 / 注销 人工审核申请 =========
+  var loadAccountRequests = function() {
+    var tbody = document.getElementById("accountRequestsList");
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">' + (window._JIT_LOADING_HTML || '加载中...') + '</td></tr>';
+    JITApi.listAccountRequests().then(function(res) {
+      var cols = (res && res.columns) || [];
+      var rows = (res && res.rows) || [];
+      var list = rows.map(function(r) {
+        var o = {};
+        cols.forEach(function(c, i) { o[c] = r[i]; });
+        return o;
+      });
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">暂无人工审核申请</td></tr>';
+        return;
+      }
+      var typeMap = { email_change: "换绑邮箱", account_delete: "注销账号" };
+      var statusMap = { pending: "待审核", approved: "已通过", rejected: "已拒绝" };
+      var html = "";
+      list.forEach(function(r) {
+        var typeText = typeMap[r.type] || r.type || "";
+        var statusText = statusMap[r.status] || r.status || "";
+        var t = r.created_at ? String(r.created_at).replace("T", " ").slice(0, 19) : "—";
+        var actions = "";
+        if (String(r.status) === "pending") {
+          actions = '<button class="action-btn btn-approve-acc" data-id="' + _escapeHtml(String(r.id || "")) + '" data-type="' + _escapeHtml(String(r.type || "")) + '" data-name="' + _escapeHtml(String(r.username || "")) + '" style="border-color:#4caf50;color:#4caf50;background:rgba(76,175,80,0.2);margin-right:6px;">通过</button>' +
+            '<button class="action-btn btn-reject-acc" data-id="' + _escapeHtml(String(r.id || "")) + '" data-name="' + _escapeHtml(String(r.username || "")) + '" style="border-color:#f44336;color:#f44336;background:rgba(244,67,54,0.2);">拒绝</button>';
+        } else {
+          actions = '—';
+        }
+        html += '<tr>' +
+          '<td>' + _escapeHtml(typeText) + '</td>' +
+          '<td>' + _escapeHtml(String(r.username || "")) + '</td>' +
+          '<td>' + _escapeHtml(String(r.new_email || "—")) + '</td>' +
+          '<td>' + _escapeHtml(String(r.reason || "—")) + '</td>' +
+          '<td>' + _escapeHtml(statusText) + '</td>' +
+          '<td>' + _escapeHtml(t) + '</td>' +
+          '<td style="white-space:nowrap;">' + actions + '</td>' +
+        '</tr>';
+      });
+      tbody.innerHTML = html;
+      tbody.querySelectorAll(".btn-approve-acc").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var id = this.getAttribute("data-id");
+          var type = this.getAttribute("data-type");
+          var name = this.getAttribute("data-name");
+          var tip = type === "account_delete"
+            ? "确认通过「" + name + "」的注销账号申请？通过后将直接删除该账号。"
+            : "确认通过「" + name + "」的换绑邮箱申请？";
+          if (!confirm(tip)) return;
+          this.disabled = true;
+          JITApi.reviewAccountRequest(id, "approve").then(function() {
+            _showToast("已通过申请: " + name);
+            loadAccountRequests();
+          }).catch(function(e) {
+            _showToast("操作失败: " + (e && e.message ? e.message : "未知错误"));
+          });
+        });
+      });
+      tbody.querySelectorAll(".btn-reject-acc").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var id = this.getAttribute("data-id");
+          var name = this.getAttribute("data-name");
+          if (!confirm("确认拒绝「" + name + "」的申请？")) return;
+          this.disabled = true;
+          JITApi.reviewAccountRequest(id, "reject").then(function() {
+            _showToast("已拒绝申请: " + name);
+            loadAccountRequests();
+          }).catch(function(e) {
+            _showToast("操作失败: " + (e && e.message ? e.message : "未知错误"));
+          });
+        });
+      });
+    }).catch(function(e) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">加载失败: ' + _escapeHtml(String(e && e.message ? e.message : "未知错误")) + '</td></tr>';
+    });
+  };
+
   var loadUsers = function() {
     var users = JITConfig.getUsers();
     var html = "";
@@ -1946,7 +2025,7 @@ var JITAdmin = (function() {
   var _tabLoaded = {};
   var _tabLoaders = {
     review: function(force) { loadIssues(force); },
-    regReview: function() { loadRegistrations(); },
+    regReview: function() { loadRegistrations(); loadAccountRequests(); },
     chat: function() {
       loadIssues().then(function() {
         loadChatUsers();
@@ -2038,7 +2117,9 @@ var JITAdmin = (function() {
     document.getElementById("filterStatus").addEventListener("change", renderTable);
     document.getElementById("btnRefreshReview").addEventListener("click", function() { loadIssues(true); });
     var btnRefreshRegReview = document.getElementById("btnRefreshRegReview");
-    if (btnRefreshRegReview) btnRefreshRegReview.addEventListener("click", loadRegistrations);
+    if (btnRefreshRegReview) btnRefreshRegReview.addEventListener("click", function() { loadRegistrations(); loadAccountRequests(); });
+    var btnRefreshAccReq = document.getElementById("btnRefreshAccReq");
+    if (btnRefreshAccReq) btnRefreshAccReq.addEventListener("click", loadAccountRequests);
 
     document.getElementById("btnReviewClose").addEventListener("click", function() {
       document.getElementById("reviewOverlay").classList.remove("active");

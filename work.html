@@ -423,6 +423,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             个人中心
           </div>
+          <div class="dropdown-item" id="dropdownAccountSettings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33h.09a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.09a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+            账号设置
+          </div>
           <div class="dropdown-item" id="dropdownLogout" style="color:#f85149;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             退出登录
@@ -1565,7 +1569,7 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.3" defer></script>
+<script src="js/api.js?v=3.7.4" defer></script>
 <script src="js/points.js?v=3.6.3" defer></script>
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
@@ -1770,6 +1774,15 @@
       e.stopPropagation();
       userDropdown.classList.remove('show');
       if (window.JITShell) window.JITShell.go('profile');
+    });
+  }
+  // Dropdown: 账号设置
+  var dropdownAccount = document.getElementById('dropdownAccountSettings');
+  if (dropdownAccount) {
+    dropdownAccount.addEventListener('click', function(e) {
+      e.stopPropagation();
+      userDropdown.classList.remove('show');
+      window.location.href = 'account-settings.html';
     });
   }
   // Dropdown: 退出登录

@@ -150,6 +150,33 @@
           <button class="btn btn-approve" id="btnRefreshRegReview">🔄 刷新</button>
         </div>
       </div>
+      <div class="admin-card" style="margin-top:20px;">
+        <div class="admin-card-header">
+          <h3>📮 换绑邮箱 / 注销 人工审核</h3>
+          <p class="admin-card-desc">用户无法接收邮箱验证码时提交的换绑邮箱、注销账号人工审核申请。通过后系统自动执行换绑或注销。</p>
+        </div>
+        <div class="admin-card-body">
+          <table class="admin-table" style="margin-top:0;">
+            <thead>
+              <tr>
+                <th>类型</th>
+                <th>用户名</th>
+                <th>新邮箱</th>
+                <th>原因</th>
+                <th>状态</th>
+                <th>提交时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="accountRequestsList">
+              <tr><td colspan="7" class="loading-cell">点击「刷新」加载人工审核申请...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="admin-card-footer">
+          <button class="btn btn-approve" id="btnRefreshAccReq">🔄 刷新人工审核申请</button>
+        </div>
+      </div>
     </div>
 
     <div class="admin-tab" id="tabUsers">
@@ -1286,7 +1313,7 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.2"></script>
-<script src="js/api.js?v=3.7.3"></script>
+<script src="js/api.js?v=3.7.4"></script>
 <script src="js/points.js?v=3.6.3"></script>
 <script src="js/lottery.js?v=3.5.2"></script>
 <script src="js/admin-main.js?v=3.6.3"></script>

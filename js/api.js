@@ -2054,6 +2054,42 @@ var JITApi = (function() {
     checkBind: function(username, email) {
       return _tursoCall("/oauth/email/check-bind", { email: email });
     },
+    // ===== 账号设置（切换账号/换绑邮箱/注销） =====
+    accountInfo: function() {
+      return _tursoCall("/account/info", {});
+    },
+    submitEmailChangeReview: function(email) {
+      return _tursoCall("/account/email/change-review", { email: email });
+    },
+    hashAccountPassword: function(password) {
+      var uname = "";
+      try { uname = localStorage.getItem("jit_session_user") || localStorage.getItem("jit_current_user") || ""; } catch (e) {}
+      return _hashPw(password, uname).then(function(pwHash) { return "sha256$" + pwHash; });
+    },
+    verifyDeletePassword: function(passwordHash) {
+      return _tursoCall("/account/delete/verify-password", { passwordHash: passwordHash });
+    },
+    sendDeleteCode: function(passwordHash) {
+      return _tursoCall("/account/delete/send-code", { passwordHash: passwordHash });
+    },
+    verifyDeleteCode: function(passwordHash, code) {
+      return _tursoCall("/account/delete/verify-code", { passwordHash: passwordHash, code: code });
+    },
+    precheckDelete: function(passwordHash) {
+      return _tursoCall("/account/delete/precheck", { passwordHash: passwordHash });
+    },
+    confirmDelete: function(passwordHash, code, confirmation) {
+      return _tursoCall("/account/delete/confirm", { passwordHash: passwordHash, code: code, confirmation: confirmation });
+    },
+    submitDeleteReview: function(passwordHash, confirmation) {
+      return _tursoCall("/account/delete/submit-review", { passwordHash: passwordHash, confirmation: confirmation });
+    },
+    listAccountRequests: function() {
+      return _tursoCall("/account/admin/list-requests", {});
+    },
+    reviewAccountRequest: function(id, action) {
+      return _tursoCall("/account/admin/review-request", { id: id, action: action });
+    },
     // ===== 忘记密码 =====
     forgotPassword: function(email, turnstileToken) {
       return _fetchWithTimeout(_fpProxy + "/oauth/email/forgot-password", {

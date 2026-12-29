@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>账号设置 - 玉国金融【全球通】</title>
+<link rel="icon" type="image/png" href="Logo.png?v=3.5.2">
+<link rel="stylesheet" href="css/style.css">
+<style>
+body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27 0%, #1a237e 100%); color: #e0e6f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.acc-wrap { max-width: 680px; margin: 0 auto; padding: 24px 16px 60px; }
+.acc-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+.acc-back { color: #64b5f6; text-decoration: none; font-size: 14px; }
+.acc-title { font-size: 24px; font-weight: 700; margin: 0 0 4px; }
+.acc-sub { font-size: 13px; color: #8b98b3; margin-bottom: 20px; }
+.acc-card { background: rgba(13,19,34,0.72); border: 1px solid rgba(100,181,246,0.22); border-radius: 14px; padding: 20px; margin-bottom: 18px; backdrop-filter: blur(10px); }
+.acc-card h2 { font-size: 16px; margin: 0 0 12px; color: #e0e6f0; }
+.acc-card p { font-size: 13px; color: #8b98b3; line-height: 1.7; margin: 0 0 12px; }
+.acc-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.03); margin-bottom: 10px; font-size: 14px; }
+.acc-row span:first-child { color: #8b98b3; }
+.acc-input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 9px; border: 1px solid rgba(100,181,246,0.3); background: rgba(255,255,255,0.05); color: #e0e6f0; font-size: 14px; outline: none; margin-bottom: 10px; }
+.acc-input:focus { border-color: #64b5f6; }
+.acc-btn { padding: 10px 16px; border-radius: 9px; border: none; cursor: pointer; font-size: 14px; font-weight: 600; background: #64b5f6; color: #041226; transition: opacity .15s; }
+.acc-btn:disabled { opacity: .45; cursor: not-allowed; }
+.acc-btn.secondary { background: rgba(100,181,246,0.16); color: #64b5f6; border: 1px solid rgba(100,181,246,0.35); }
+.acc-btn.danger { background: #f85149; color: #fff; }
+.acc-btn.warn { background: rgba(255,152,0,0.16); color: #ff9800; border: 1px solid rgba(255,152,0,0.4); }
+.acc-btn.ghost { background: transparent; color: #8b98b3; border: 1px solid rgba(139,152,179,0.35); }
+.acc-btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.acc-msg { font-size: 13px; margin-top: 10px; line-height: 1.6; display: none; }
+.acc-msg.error { color: #f85149; display: block; }
+.acc-msg.ok { color: #4caf50; display: block; }
+.acc-msg.warn { color: #ff9800; display: block; }
+.acc-step { border-top: 1px dashed rgba(100,181,246,0.18); padding-top: 14px; margin-top: 14px; }
+.acc-danger-title { color: #f85149; }
+.acc-countdown { text-align: center; padding: 16px; border-radius: 10px; background: rgba(248,81,73,0.1); border: 1px solid rgba(248,81,73,0.35); margin-top: 12px; }
+.acc-countdown-num { font-size: 34px; font-weight: 800; color: #f85149; line-height: 1.2; }
+.acc-toast { position: fixed; left: 50%; bottom: 36px; transform: translateX(-50%); padding: 10px 22px; border-radius: 20px; font-size: 14px; font-weight: 600; color: #fff; background: rgba(76,175,80,0.92); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9999; }
+.acc-toast.show { opacity: 1; }
+@media (max-width: 480px) { .acc-card { padding: 16px; } }
+</style>
+<script src="js/site-gate.js?v=1.0.3" defer></script>
+<script src="js/i18n.js?v=1.5.0" defer></script>
+<script src="js/config.js?v=3.5.1" defer></script>
+<script src="js/api.js?v=3.7.4" defer></script>
+</head>
+<body>
+<div class="acc-wrap">
+  <div class="acc-topbar">
+    <a class="acc-back" href="work.html">← 返回工作台</a>
+    <div id="jitLangMount" style="display:flex;align-items:center;"></div>
+  </div>
+  <h1 class="acc-title">账号设置</h1>
+  <div class="acc-sub">管理您的账号登录、邮箱绑定与账号注销</div>
+
+  <div class="acc-card">
+    <h2>当前账号</h2>
+    <div class="acc-row"><span>用户名</span><span id="accUsername">—</span></div>
+    <div class="acc-row"><span>绑定邮箱</span><span id="accEmail">—</span></div>
+    <p style="margin-top:10px;">切换账号会退出当前登录状态，并返回登录页面；不会注销当前账号。</p>
+    <div class="acc-btn-row">
+      <button class="acc-btn secondary" id="btnSwitchAccount">切换账号</button>
+    </div>
+  </div>
+
+  <div class="acc-card">
+    <h2>换绑邮箱</h2>
+    <p>输入新的邮箱地址获取验证码完成换绑。若无法接收验证码，可提交人工审核。</p>
+    <input type="email" class="acc-input" id="changeEmailInput" placeholder="请输入新邮箱" autocomplete="off" autocapitalize="off">
+    <div class="acc-btn-row">
+      <button class="acc-btn" id="btnSendChangeCode">发送验证码</button>
+      <button class="acc-btn warn" id="btnChangeManual">无法接收验证码？提交人工审核</button>
+    </div>
+    <div id="changeEmailCodeBox" style="display:none;margin-top:12px;">
+      <input type="text" class="acc-input" id="changeEmailCodeInput" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off">
+      <div class="acc-btn-row">
+        <button class="acc-btn" id="btnVerifyChangeCode">确认换绑</button>
+        <button class="acc-btn secondary" id="btnResendChangeCode">重新发送</button>
+      </div>
+    </div>
+    <div class="acc-msg" id="changeEmailMsg"></div>
+  </div>
+
+  <div class="acc-card">
+    <h2 class="acc-danger-title">注销账号</h2>
+    <p>注销前需完成：验证密码 → 验证邮箱（无法接收验证码可提交人工审核）→ 确认没有审核中的凭证 → 输入确认文字 → 10 秒倒计时（可随时取消）。</p>
+
+    <div id="delStep1">
+      <div class="acc-step" style="border-top:none;padding-top:0;margin-top:0;">
+        <b style="font-size:14px;">① 验证密码</b>
+        <input type="password" class="acc-input" id="delPassword" placeholder="请输入当前账号密码" autocomplete="current-password" style="margin-top:10px;">
+        <div class="acc-btn-row">
+          <button class="acc-btn danger" id="btnDelNext1">下一步</button>
+        </div>
+        <div class="acc-msg" id="delErr1"></div>
+      </div>
+    </div>
+
+    <div id="delStep2" style="display:none;">
+      <div class="acc-step">
+        <b style="font-size:14px;">② 验证邮箱</b>
+        <p style="margin-top:8px;">验证码将发送到已绑定邮箱：<span id="delEmailDisplay" style="color:#e0e6f0;">—</span></p>
+        <div class="acc-btn-row">
+          <button class="acc-btn" id="btnDelSendCode">发送验证码</button>
+          <button class="acc-btn warn" id="btnDelManual">无法接收验证码？提交人工审核</button>
+        </div>
+        <div id="delCodeBox" style="display:none;margin-top:10px;">
+          <input type="text" class="acc-input" id="delCodeInput" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off">
+          <div class="acc-btn-row">
+            <button class="acc-btn" id="btnDelVerifyCode">验证邮箱</button>
+          </div>
+        </div>
+        <div class="acc-msg" id="delStep2Msg"></div>
+      </div>
+    </div>
+
+    <div id="delStep3" style="display:none;">
+      <div class="acc-step">
+        <b style="font-size:14px;">③ 确认凭证状态</b>
+        <div class="acc-msg" id="delVoucherMsg" style="display:block;"></div>
+        <div class="acc-btn-row" style="margin-top:10px;">
+          <button class="acc-btn" id="btnDelToConfirm" disabled>下一步</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="delStep4" style="display:none;">
+      <div class="acc-step">
+        <b style="font-size:14px;">④ 确认注销</b>
+        <p style="margin-top:8px;">请输入确认文字：<b style="color:#f85149;">我已经确认注销</b></p>
+        <input type="text" class="acc-input" id="delConfirmInput" placeholder="请输入：我已经确认注销" autocomplete="off">
+        <div class="acc-btn-row">
+          <button class="acc-btn danger" id="btnDelStart" disabled>开始注销</button>
+          <button class="acc-btn ghost" id="btnDelBackToStep2">返回上一步</button>
+        </div>
+        <div class="acc-msg" id="delErr4"></div>
+      </div>
+    </div>
+
+    <div id="delCountdown" class="acc-countdown" style="display:none;">
+      <div style="font-size:13px;color:#e0e6f0;margin-bottom:6px;">注销将在以下时间后开始，随时可以取消</div>
+      <div class="acc-countdown-num" id="delCountdownNum">10</div>
+      <div class="acc-btn-row" style="justify-content:center;margin-top:10px;">
+        <button class="acc-btn ghost" id="btnDelCancel">取消注销</button>
+      </div>
+    </div>
+
+    <div id="delDone" style="display:none;">
+      <div class="acc-msg ok" id="delDoneMsg"></div>
+    </div>
+  </div>
+</div>
+<div class="acc-toast" id="accToast"></div>
+<script>
+(function() {
+  var _currentUser = "";
+  var _currentEmail = "";
+  var _passwordHash = "";
+  var _delCode = "";
+  var _delManual = false;
+  var _countdownTimer = null;
+  var _countdownLeft = 10;
+  var _confirmText = "我已经确认注销";
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg, ok) {
+    var el = $("accToast");
+    if (!el) return;
+    el.textContent = msg;
+    el.style.background = ok === false ? "rgba(248,81,73,0.92)" : "rgba(76,175,80,0.92)";
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(function() { el.classList.remove("show"); }, 2600);
+  }
+  function setMsg(id, text, type) {
+    var el = $(id);
+    if (!el) return;
+    el.className = "acc-msg" + (type ? " " + type : "");
+    el.textContent = text || "";
+    el.style.display = text ? "block" : "none";
+  }
+  function errMsg(e) {
+    return (e && e.message) ? e.message : "操作失败，请稍后重试";
+  }
+  function clearSessionAndGoLogin() {
+    try {
+      ["jit_session_token","jit_session_user","jit_session_role","jit_oauth_token","jit_oauth_session","jit_username","jit_current_user","jit_admin_token","jit_admin_token_expires","jit_region_restricted"].forEach(function(k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    window.location.href = "login.html";
+  }
+
+  function initPage() {
+    var token = "";
+    try { token = localStorage.getItem("jit_session_token") || ""; } catch (e) {}
+    if (!token) { window.location.replace("login.html"); return; }
+    try { _currentUser = localStorage.getItem("jit_session_user") || localStorage.getItem("jit_current_user") || ""; } catch (e) {}
+    $("accUsername").textContent = _currentUser || "—";
+    if (!window.JITApi) { setTimeout(initPage, 80); return; }
+    JITApi.accountInfo().then(function(res) {
+      if (res && res.username) {
+        _currentUser = res.username;
+        $("accUsername").textContent = res.username;
+      }
+      _currentEmail = (res && res.email) || "";
+      $("accEmail").textContent = _currentEmail || "未绑定邮箱";
+    }).catch(function(e) {
+      if (e && (e.status === 401 || e.code === "ACTION_REQUIRED" || e.code === "ACTION_TOKEN_EXPIRED" || e.code === "ACTION_TOKEN_INVALID")) {
+        clearSessionAndGoLogin();
+        return;
+      }
+      setMsg("changeEmailMsg", "账号信息加载失败: " + errMsg(e), "error");
+    });
+
+    // 切换账号
+    $("btnSwitchAccount").addEventListener("click", function() {
+      if (!confirm("确认切换账号？当前账号将退出登录。")) return;
+      clearSessionAndGoLogin();
+    });
+
+    // ===== 换绑邮箱 =====
+    function changeEmailValidate() {
+      var email = $("changeEmailInput").value.trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setMsg("changeEmailMsg", "请输入正确的新邮箱地址", "error");
+        return "";
+      }
+      return email;
+    }
+    function sendChangeCode() {
+      var email = changeEmailValidate();
+      if (!email) return;
+      var btn = $("btnSendChangeCode");
+      btn.disabled = true;
+      setMsg("changeEmailMsg", "正在发送验证码...", "warn");
+      JITApi.bindEmail(_currentUser, email).then(function(res) {
+        if (res && res.error) { setMsg("changeEmailMsg", res.error, "error"); return; }
+        if (res && res.mode === "code" && res.mailSent) {
+          $("changeEmailCodeBox").style.display = "block";
+          setMsg("changeEmailMsg", "验证码已发送到 " + email + "，请在 30 分钟内完成验证", "ok");
+        } else {
+          $("changeEmailCodeBox").style.display = "none";
+          setMsg("changeEmailMsg", (res && res.message) || "当前邮箱无法接收验证码，请点击「无法接收验证码？提交人工审核」", "warn");
+        }
+      }).catch(function(e) {
+        setMsg("changeEmailMsg", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    }
+    $("btnSendChangeCode").addEventListener("click", sendChangeCode);
+    $("btnResendChangeCode").addEventListener("click", sendChangeCode);
+
+    $("btnVerifyChangeCode").addEventListener("click", function() {
+      var email = changeEmailValidate();
+      if (!email) return;
+      var code = $("changeEmailCodeInput").value.trim();
+      if (!/^\d{6}$/.test(code)) { setMsg("changeEmailMsg", "请输入 6 位数字验证码", "error"); return; }
+      var btn = $("btnVerifyChangeCode");
+      btn.disabled = true;
+      JITApi.verifyBind(_currentUser, email, code).then(function(res) {
+        if (res && res.verified) {
+          _currentEmail = email;
+          $("accEmail").textContent = email;
+          $("changeEmailCodeBox").style.display = "none";
+          $("changeEmailCodeInput").value = "";
+          setMsg("changeEmailMsg", "邮箱换绑成功，请使用新邮箱进行后续验证", "ok");
+          toast("邮箱换绑成功", true);
+        } else {
+          setMsg("changeEmailMsg", (res && res.error) || "验证码错误或已过期", "error");
+        }
+      }).catch(function(e) {
+        setMsg("changeEmailMsg", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    });
+
+    $("btnChangeManual").addEventListener("click", function() {
+      var email = changeEmailValidate();
+      if (!email) return;
+      var btn = $("btnChangeManual");
+      btn.disabled = true;
+      setMsg("changeEmailMsg", "正在提交人工审核...", "warn");
+      JITApi.submitEmailChangeReview(email).then(function(res) {
+        $("changeEmailCodeBox").style.display = "none";
+        setMsg("changeEmailMsg", (res && res.message) || "换绑邮箱申请已提交人工审核，请等待管理员处理", "ok");
+        toast("已提交人工审核", true);
+      }).catch(function(e) {
+        setMsg("changeEmailMsg", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    });
+
+    // ===== 注销账号 =====
+    function resetCountdown() {
+      if (_countdownTimer) { clearInterval(_countdownTimer); _countdownTimer = null; }
+      $("delCountdown").style.display = "none";
+    }
+    function showDeleteStep(n) {
+      ["delStep2", "delStep3", "delStep4"].forEach(function(id) { $(id).style.display = "none"; });
+      if (n === 2) $("delStep2").style.display = "block";
+      if (n === 3) $("delStep3").style.display = "block";
+      if (n === 4) $("delStep4").style.display = "block";
+    }
+
+    $("btnDelNext1").addEventListener("click", function() {
+      var pwd = $("delPassword").value;
+      if (!pwd) { setMsg("delErr1", "请输入当前账号密码", "error"); return; }
+      setMsg("delErr1", "", "");
+      var btn = $("btnDelNext1");
+      btn.disabled = true;
+      JITApi.hashAccountPassword(pwd).then(function(hash) {
+        return JITApi.verifyDeletePassword(hash).then(function(res) {
+          _passwordHash = hash;
+          $("delPassword").value = "";
+          _currentEmail = (res && res.email) || _currentEmail || "";
+          $("delEmailDisplay").textContent = _currentEmail || "未绑定邮箱";
+          showDeleteStep(2);
+          setMsg("delStep2Msg", _currentEmail ? "请选择发送邮箱验证码，或无法接收验证码时提交人工审核" : "当前账号未绑定邮箱，请提交人工审核", "warn");
+        });
+      }).catch(function(e) {
+        setMsg("delErr1", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    });
+
+    function sendDeleteCode() {
+      var btn = $("btnDelSendCode");
+      btn.disabled = true;
+      setMsg("delStep2Msg", "正在发送验证码...", "warn");
+      JITApi.sendDeleteCode(_passwordHash).then(function(res) {
+        if (res && res.codeSent) {
+          $("delCodeBox").style.display = "block";
+          setMsg("delStep2Msg", "验证码已发送到 " + (res.email || _currentEmail) + "，请在 30 分钟内完成验证", "ok");
+        } else {
+          $("delCodeBox").style.display = "none";
+          setMsg("delStep2Msg", (res && res.message) || "无法发送验证码，请点击「无法接收验证码？提交人工审核」", "warn");
+        }
+      }).catch(function(e) {
+        setMsg("delStep2Msg", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    }
+    $("btnDelSendCode").addEventListener("click", sendDeleteCode);
+
+    function afterEmailStep(manual) {
+      $("delStep2Msg").style.display = "none";
+      showDeleteStep(3);
+      $("delVoucherMsg").textContent = "正在检查审核中的凭证...";
+      $("delVoucherMsg").className = "acc-msg warn";
+      $("delVoucherMsg").style.display = "block";
+      $("btnDelToConfirm").disabled = true;
+      JITApi.precheckDelete(_passwordHash).then(function(res) {
+        var count = (res && typeof res.pendingVouchers === "number") ? res.pendingVouchers : 0;
+        if (count > 0) {
+          $("delVoucherMsg").textContent = "您还有 " + count + " 条审核中的凭证，暂不能注销。请等待凭证审核完成后再试。";
+          $("delVoucherMsg").className = "acc-msg error";
+          $("delVoucherMsg").style.display = "block";
+          $("btnDelToConfirm").disabled = true;
+        } else {
+          $("delVoucherMsg").textContent = "已确认：没有审核中的凭证，可以继续注销。" + (manual ? "（当前选择：人工审核）" : "");
+          $("delVoucherMsg").className = "acc-msg ok";
+          $("delVoucherMsg").style.display = "block";
+          $("btnDelToConfirm").disabled = false;
+        }
+      }).catch(function(e) {
+        $("delVoucherMsg").textContent = errMsg(e);
+        $("delVoucherMsg").className = "acc-msg error";
+        $("delVoucherMsg").style.display = "block";
+      });
+    }
+
+    $("btnDelVerifyCode").addEventListener("click", function() {
+      var code = $("delCodeInput").value.trim();
+      if (!/^\d{6}$/.test(code)) { setMsg("delStep2Msg", "请输入 6 位数字验证码", "error"); return; }
+      var btn = $("btnDelVerifyCode");
+      btn.disabled = true;
+      JITApi.verifyDeleteCode(_passwordHash, code).then(function(res) {
+        if (res && res.verified) {
+          _delCode = code;
+          _delManual = false;
+          $("delCodeBox").style.display = "none";
+          $("delCodeInput").value = "";
+          afterEmailStep(false);
+        } else {
+          setMsg("delStep2Msg", (res && res.error) || "验证码错误或已过期", "error");
+        }
+      }).catch(function(e) {
+        setMsg("delStep2Msg", errMsg(e), "error");
+      }).finally(function() { btn.disabled = false; });
+    });
+
+    $("btnDelManual").addEventListener("click", function() {
+      _delManual = true;
+      _delCode = "";
+      afterEmailStep(true);
+    });
+
+    $("btnDelToConfirm").addEventListener("click", function() {
+      showDeleteStep(4);
+      $("delConfirmInput").value = "";
+      $("btnDelStart").disabled = true;
+      setMsg("delErr4", "", "");
+    });
+
+    $("delConfirmInput").addEventListener("input", function() {
+      $("btnDelStart").disabled = this.value.trim() !== _confirmText;
+    });
+
+    $("btnDelBackToStep2").addEventListener("click", function() {
+      showDeleteStep(2);
+    });
+
+    $("btnDelStart").addEventListener("click", function() {
+      var text = $("delConfirmInput").value.trim();
+      if (text !== _confirmText) {
+        setMsg("delErr4", "请输入正确的确认文字：" + _confirmText, "error");
+        return;
+      }
+      setMsg("delErr4", "", "");
+      $("delStep4").style.display = "none";
+      $("delStep3").style.display = "none";
+      $("delStep2").style.display = "none";
+      $("delCountdown").style.display = "block";
+      _countdownLeft = 10;
+      $("delCountdownNum").textContent = String(_countdownLeft);
+      $("btnDelCancel").disabled = false;
+      resetCountdown();
+      $("delCountdown").style.display = "block";
+      _countdownTimer = setInterval(function() {
+        _countdownLeft--;
+        if (_countdownLeft > 0) {
+          $("delCountdownNum").textContent = String(_countdownLeft);
+          return;
+        }
+        clearInterval(_countdownTimer);
+        _countdownTimer = null;
+        $("delCountdownNum").textContent = "0";
+        $("btnDelCancel").disabled = true;
+        var p = _delManual
+          ? JITApi.submitDeleteReview(_passwordHash, _confirmText)
+          : JITApi.confirmDelete(_passwordHash, _delCode, _confirmText);
+        p.then(function(res) {
+          $("delCountdown").style.display = "none";
+          $("delDone").style.display = "block";
+          if (_delManual) {
+            $("delDoneMsg").textContent = (res && res.message) || "注销账号申请已提交人工审核，请等待管理员处理";
+            toast("已提交人工审核", true);
+          } else {
+            $("delDoneMsg").textContent = (res && res.message) || "账号已注销，正在返回登录页...";
+            toast("账号已注销", true);
+            setTimeout(clearSessionAndGoLogin, 1800);
+          }
+        }).catch(function(e) {
+          $("delCountdown").style.display = "none";
+          $("delDone").style.display = "none";
+          showDeleteStep(4);
+          setMsg("delErr4", errMsg(e), "error");
+        });
+      }, 1000);
+    });
+
+    $("btnDelCancel").addEventListener("click", function() {
+      resetCountdown();
+      $("delStep4").style.display = "block";
+      setMsg("delErr4", "已取消注销", "warn");
+      $("delCountdownNum").textContent = "10";
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPage);
+  } else {
+    initPage();
+  }
+})();
+</script>
+</body>
+</html>
