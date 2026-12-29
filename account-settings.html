@@ -184,7 +184,9 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
     el.style.display = text ? "block" : "none";
   }
   function errMsg(e) {
-    return (e && e.message) ? e.message : "操作失败，请稍后重试";
+    var m = (e && e.message) ? String(e.message) : "";
+    if (!m || /failed to fetch|networkerror|load failed|aborted/i.test(m)) return "网络错误或邮件服务超时，请稍后重试";
+    return m;
   }
   function clearSessionAndGoLogin() {
     try {

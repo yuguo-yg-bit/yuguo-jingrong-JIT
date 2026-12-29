@@ -1018,7 +1018,7 @@ if (window.turnstile) {
       }
     }).catch(function(err) {
       errEl.style.display = "block";
-      errEl.textContent = "网络错误: " + err.message;
+      errEl.textContent = "网络错误或邮件服务超时，请稍后重试";
     }).finally(function() {
       btn.disabled = false; btn.textContent = "发送验证码";
     });
@@ -1058,7 +1058,7 @@ if (window.turnstile) {
       }
     }).catch(function(err) {
       errEl.style.display = "block";
-      errEl.textContent = "网络错误: " + err.message;
+      errEl.textContent = "网络错误或邮件服务超时，请稍后重试";
     }).finally(function() {
       btn.disabled = false; btn.textContent = "重 置 密 码";
     });
@@ -1080,7 +1080,7 @@ if (window.turnstile) {
       }
     }).catch(function(err) {
       errEl.style.display = "block";
-      errEl.textContent = "网络错误: " + err.message;
+      errEl.textContent = "网络错误或邮件服务超时，请稍后重试";
     }).finally(function() {
       btn.disabled = false; btn.textContent = "重新发送验证码";
     });
