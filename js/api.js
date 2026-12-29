@@ -53,8 +53,8 @@ var JITApi = (function() {
   // sign = HMAC-SHA256(token, action + "\n" + token + "\n" + userHash + "\n" + payloadHash)
   var _actionState = { token: "", userHash: "", exp: 0, sid: "", pending: null, pendingSid: "" };
   var _PUBLIC_ENDPOINTS = [
-    "/login", "/oauth/email/register", "/oauth/email/verify-code", "/oauth/email/verify",
-    "/oauth/email/check-register", "/oauth/email/forgot-password", "/oauth/email/reset-password",
+    "/login", "/oauth/email/apply",
+    "/oauth/email/forgot-password", "/oauth/email/reset-password",
     "/health", "/geo"
   ];
 
@@ -2033,26 +2033,15 @@ var JITApi = (function() {
     addUserMonthlyReward: _addUserMonthlyReward,
     migrateLocalToTurso: _migrateLocalToTurso,
     hasMigratedToTurso: _hasMigratedToTurso,
-    // ===== 邮箱注册验证 =====
-    registerEmail: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
+    // ===== 人工审核注册申请（替代旧邮箱验证码/转发降级注册） =====
+    applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
       return _hashPw(password, username).then(function(pwHash) {
-        return _fetchWithTimeout(_tursoProxy + "/oauth/email/register", {
+        return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email, username: username, password: password, passwordHash: "sha256$" + pwHash, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", turnstileToken: turnstileToken || "" })
         }).then(function(r) { return r.json(); });
       });
-    },
-    checkEmailRegister: function(email) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/check-register?email=" + encodeURIComponent(email), { method: "GET" })
-        .then(function(r) { return r.json(); });
-    },
-    verifyEmailCode: function(email, code) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/verify-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, code: code })
-      }).then(function(r) { return r.json(); });
     },
     bindEmail: function(username, email) {
       // 绑定邮箱必须走动作签名；服务端以 token 身份为准，不采信传入的用户名

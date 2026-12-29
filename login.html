@@ -607,43 +607,8 @@
         </div>
         <div class="form-error" id="emailRegError" style="display:none;"></div>
 
-        <!-- 验证码展示区（提交后显示） -->
-        <div id="emailVerifySection" style="display:none;">
-          <!-- 状态A: Mailtrap 自动发送，输入验证码 -->
-          <div id="emailSentBox" style="display:none;background:rgba(0,200,100,0.1);border:1px solid var(--success);border-radius:12px;padding:20px;margin-top:12px;text-align:center;">
-            <p style="margin:0 0 8px 0;font-size:28px;">📬</p>
-            <p style="margin:0 0 6px 0;font-size:15px;font-weight:600;color:var(--success);">验证码已发送</p>
-            <p style="margin:0;font-size:13px;color:var(--text-primary);" id="emailSentAddr"></p>
-            <p style="margin:6px 0 0 0;font-size:12px;color:var(--text-secondary);">请查看邮箱，输入收到的 6 位验证码</p>
-            <input type="text" class="form-input" id="emailVerifyCodeInput" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off" style="width:200px;margin:12px auto 0 auto;text-align:center;font-size:24px;letter-spacing:8px;font-family:monospace;">
-            <br>
-            <button class="btn-submit" id="btnEmailVerifyCode" style="width:200px;margin-top:10px;background:var(--success);">确认验证</button>
-          </div>
-          <!-- 状态B: 转发验证模式（邮箱无法自动接收时自动降级，不下发验证码） -->
-          <div id="emailCodeBox" style="background:rgba(45,190,255,0.1);border:1px solid var(--ice-blue);border-radius:12px;padding:18px;margin-top:12px;text-align:center;">
-            <p style="margin:0 0 10px 0;font-size:14px;font-weight:600;color:var(--ice-blue);">请用您的邮箱完成转发验证</p>
-            <p style="margin:0 0 6px 0;font-size:13px;color:var(--text-primary);line-height:1.8;">
-              无需验证码，请使用该邮箱发送一封邮件<br>
-              （或转发系统邮件）至：
-            </p>
-            <p style="margin:0 0 10px 0;font-size:16px;font-weight:700;color:var(--gold-primary);word-break:break-all;">yuguoemail@yuconemail.cc.cd</p>
-            <p style="margin:0;font-size:12px;color:var(--text-secondary);line-height:1.7;">
-              邮件正文请保留这一行：<br>
-              <span style="color:var(--text-primary);">请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证</span>
-            </p>
-            <a href="#" id="btnEmailMailto" target="_blank" style="display:inline-block;margin-top:14px;padding:10px 24px;background:var(--gold-primary);color:#fff;text-decoration:none;border-radius:8px;font-size:13px;font-weight:600;">📧 一键写邮件</a>
-          </div>
-          <div id="emailPollStatus" style="text-align:center;margin-top:10px;font-size:13px;color:var(--text-secondary);">
-            请发送邮件后点击下方「刷新验证状态」
-          </div>
-          <div style="display:flex;gap:8px;margin-top:8px;">
-            <button class="btn-submit" id="btnEmailCheck" style="flex:1;background:var(--gold-primary);">刷新验证状态</button>
-            <button class="btn-submit" id="btnEmailResend" style="flex:1;background:var(--ice-blue);">重新生成验证码</button>
-          </div>
-        </div>
-
         <div id="regTurnstile" style="display:flex;justify-content:center;margin:4px 0 12px;"></div>
-        <button class="btn-submit" id="btnEmailRegister" style="width:100%;margin-top:12px;">发送验证邮件</button>
+        <button class="btn-submit" id="btnEmailRegister" style="width:100%;margin-top:12px;">提交注册申请</button>
         <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;">提交后需等待管理员审核通过方可登录</div>
       </div>
     </div>
@@ -688,7 +653,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.2" defer></script>
+<script src="js/api.js?v=3.7.3" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -1537,10 +1502,7 @@ if (window.turnstile) {
     });
   })();
 
-  var _emailRegEmail = "";
-  var _emailRegResendCount = 0;
-
-  // 邮箱注册提交按钮
+  // 邮箱注册提交按钮：直接提交人工审核注册申请（原邮箱验证码/转发降级验证已关闭）
   document.getElementById("btnEmailRegister").addEventListener("click", function() {
     var email = document.getElementById("emailRegEmail").value.trim();
     var username = document.getElementById("emailRegUsername").value.trim();
@@ -1576,36 +1538,24 @@ if (window.turnstile) {
     btn.disabled = true;
     btn.textContent = "提交中...";
 
-    JITApi.registerEmail(email, username, password, fullName, birthdate, country, province, city, referrer, tsToken).then(function(res) {
+    JITApi.applyRegistration(email, username, password, fullName, birthdate, country, province, city, referrer, tsToken).then(function(res) {
       if (res.error) {
         errorEl.style.display = "block";
         errorEl.textContent = res.error;
-        btn.disabled = false;
-        btn.textContent = "发送验证邮件";
         return;
       }
-      _emailRegEmail = res.email || email;
-      _emailRegResendCount = 0;
-      document.getElementById("emailVerifySection").style.display = "block";
-      btn.style.display = "none";
-      var isCodeMode = (res.mode === "code") || (!res.mode && res.mailSent);
-      if (isCodeMode) {
-        document.getElementById("emailSentBox").style.display = "block";
-        document.getElementById("emailCodeBox").style.display = "none";
-        document.getElementById("emailSentAddr").textContent = _emailRegEmail;
-        document.getElementById("emailPollStatus").textContent = "请输入邮箱中收到的 6 位验证码，点击「确认验证」";
-        document.getElementById("emailPollStatus").style.color = "var(--text-secondary)";
-        _showToast("验证码已发送到 " + _emailRegEmail, "success");
-      } else {
-        // 自动降级：邮箱不支持自动接收时，改为「用本人邮箱发送/转发邮件」验证，不下发验证码
-        document.getElementById("emailSentBox").style.display = "none";
-        document.getElementById("emailCodeBox").style.display = "block";
-        document.getElementById("btnEmailMailto").href = "mailto:" + (res.forwardTo || "yuguoemail@yuconemail.cc.cd") +
-          "?subject=" + encodeURIComponent("玉国金融邮箱验证 - " + username) +
-          "&body=" + encodeURIComponent("请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证\n\n用户名：" + username + "\n注册邮箱：" + _emailRegEmail);
-        document.getElementById("emailPollStatus").textContent = "请发送邮件后点击下方「刷新验证状态」";
-        document.getElementById("emailPollStatus").style.color = "var(--gold-primary)";
-        _showToast(res.message || "请用您的邮箱发送验证邮件", "warning");
+      document.getElementById("emailRegPassword").value = "";
+      document.getElementById("emailRegPassword2").value = "";
+      var uname = res.username || username;
+      var loginUserEl = document.getElementById("loginUsername");
+      if (loginUserEl && uname) loginUserEl.value = uname;
+      _showToast("注册申请已提交，请等待管理员审核通过后登录", "success");
+      _switchTab("login");
+      var loginErrEl = document.getElementById("loginError");
+      if (loginErrEl) {
+        loginErrEl.style.display = "block";
+        loginErrEl.style.color = "var(--success)";
+        loginErrEl.textContent = "注册申请已提交，请等待管理员审核通过后登录";
       }
     }).catch(function(err) {
       errorEl.style.display = "block";
@@ -1613,163 +1563,7 @@ if (window.turnstile) {
     }).finally(function() {
       _resetTurnstile("regTurnstile");
       btn.disabled = false;
-      btn.textContent = "发送验证邮件";
-    });
-  });
-
-  // 直接输入验证码验证（Mailtrap 模式）
-  document.getElementById("btnEmailVerifyCode").addEventListener("click", function() {
-    var code = document.getElementById("emailVerifyCodeInput").value.trim();
-    var btn = document.getElementById("btnEmailVerifyCode");
-    if (!code || code.length !== 6 || !/^\d{6}$/.test(code)) {
-      _showToast("请输入6位数字验证码", "error");
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "验证中...";
-    JITApi.verifyEmailCode(_emailRegEmail, code).then(function(res) {
-      if (res.verified && res.oauth_token) {
-        btn.textContent = "验证通过！";
-        _setRegionFlag(!!res.regionRestricted);
-        var tokenData = { token: res.oauth_token, username: res.username, provider: "email" };
-        localStorage.setItem("jit_oauth_session", JSON.stringify(tokenData));
-        localStorage.setItem("jit_oauth_token", res.oauth_token);
-        localStorage.setItem("jit_username", res.username);
-        localStorage.setItem("jit_current_user", res.username);
-        localStorage.setItem("jit_session_token", res.oauth_token);
-        localStorage.setItem("jit_session_user", res.username);
-        localStorage.setItem("jit_session_role", "user");
-        _showToast("验证通过，正在登录...", "success");
-        setTimeout(_goAfterLogin, 500);
-      } else if (res.verified && (res.pendingReview || res.needReview)) {
-        // 注册需管理员审核：验证通过后不自动登录
-        btn.textContent = "验证通过";
-        var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
-        var loginUserEl = document.getElementById("loginUsername");
-        if (loginUserEl && uname) loginUserEl.value = uname;
-        _showToast("邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录", "success");
-        _switchTab("login");
-        var loginErrEl = document.getElementById("loginError");
-        if (loginErrEl) {
-          loginErrEl.style.display = "block";
-          loginErrEl.style.color = "var(--success)";
-          loginErrEl.textContent = "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录";
-        }
-        btn.disabled = false;
-        btn.textContent = "确认验证";
-      } else {
-        _showToast(res.error || "验证码错误", "error");
-        btn.disabled = false;
-        btn.textContent = "确认验证";
-      }
-    }).catch(function() {
-      _showToast("网络错误", "error");
-      btn.disabled = false;
-      btn.textContent = "确认验证";
-    });
-  });
-
-  // 手动刷新验证状态（降级：邮箱触发器验证）
-  document.getElementById("btnEmailCheck").addEventListener("click", function() {
-    var statusEl = document.getElementById("emailPollStatus");
-    var btn = document.getElementById("btnEmailCheck");
-    btn.disabled = true;
-    btn.textContent = "检查中...";
-    statusEl.textContent = "正在检查验证状态…";
-    statusEl.style.color = "var(--text-secondary)";
-
-    JITApi.checkEmailRegister(_emailRegEmail).then(function(res) {
-      if (res.verified && res.pendingReview) {
-        // 注册需管理员审核：邮箱已验证，但需等待管理员审核通过后才能登录
-        statusEl.innerHTML = '<span style="color:var(--success);">邮箱验证通过！注册申请已提交，请等待管理员审核通过后登录。</span>';
-        var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
-        var loginUserEl = document.getElementById("loginUsername");
-        if (loginUserEl && uname) loginUserEl.value = uname;
-        _showToast("邮箱验证通过，请等待管理员审核通过后登录", "success");
-      } else if (res.verified) {
-        // 安全：该接口不再下发登录 Token，验证通过后回到登录页用密码登录
-        statusEl.innerHTML = '<span style="color:var(--success);">邮箱验证通过！请使用注册密码登录。</span>';
-        var uname = res.username || (document.getElementById("emailRegUsername") || {}).value || "";
-        var loginUserEl = document.getElementById("loginUsername");
-        if (loginUserEl && uname) loginUserEl.value = uname;
-        _showToast("邮箱已验证，请使用密码登录", "success");
-      } else if (res.error) {
-        statusEl.textContent = "错误: " + res.error;
-        statusEl.style.color = "var(--danger)";
-      } else {
-        statusEl.textContent = "尚未验证，请发送邮件后重试";
-        statusEl.style.color = "var(--warning)";
-      }
-    }).catch(function() {
-      statusEl.textContent = "网络错误，请重试";
-      statusEl.style.color = "var(--danger)";
-    }).finally(function() {
-      btn.disabled = false;
-      btn.textContent = "刷新验证状态";
-    });
-  });
-
-  // 重新生成验证码按钮
-  document.getElementById("btnEmailResend").addEventListener("click", function() {
-    var email = document.getElementById("emailRegEmail").value.trim();
-    var username = document.getElementById("emailRegUsername").value.trim();
-    var password = document.getElementById("emailRegPassword").value;
-    var password2 = document.getElementById("emailRegPassword2").value;
-    var fullName = document.getElementById("emailRegFullName").value.trim();
-    var birthdate = document.getElementById("emailRegBirthdate").value;
-    var country = document.getElementById("emailRegCountry").value;
-    var province = document.getElementById("emailRegProvince").value;
-    var city = document.getElementById("emailRegCity").value;
-    var referrer = document.getElementById("emailRegReferrer").value.trim();
-
-    if (!email || !username || !password || password !== password2 || !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) {
-      _showToast("请填写完整信息，密码至少 8 位且包含字母和数字", "error");
-      return;
-    }
-    var btn = document.getElementById("btnEmailResend");
-    var tsToken = _turnstileToken("regTurnstile");
-    if (!tsToken && TURNSTILE_REQUIRED && _tsUsable("regTurnstile")) {
-      _showToast("请先在上方完成人机验证", "error");
-      return;
-    }
-    _emailRegResendCount++;
-    btn.disabled = true;
-    btn.textContent = "生成中...";
-    JITApi.registerEmail(email, username, password, fullName, birthdate, country, province, city, referrer, tsToken).then(function(res) {
-      if (res.error) {
-        _showToast(res.error, "error");
-        return;
-      }
-      _emailRegEmail = res.email || email;
-      // 3 次以上重新发送 → 强制降级为转发验证模式
-      var forceManual = _emailRegResendCount >= 3;
-      var isCodeMode = ((res.mode === "code") || (!res.mode && res.mailSent)) && !forceManual;
-      if (isCodeMode) {
-        document.getElementById("emailSentBox").style.display = "block";
-        document.getElementById("emailCodeBox").style.display = "none";
-        document.getElementById("emailSentAddr").textContent = _emailRegEmail;
-        document.getElementById("emailPollStatus").textContent = "新验证码已发送，请输入邮箱中收到的验证码（第" + _emailRegResendCount + "次）";
-        document.getElementById("emailPollStatus").style.color = "var(--text-secondary)";
-        _showToast("新验证码已发送到 " + _emailRegEmail, "success");
-      } else {
-        document.getElementById("emailSentBox").style.display = "none";
-        document.getElementById("emailCodeBox").style.display = "block";
-        document.getElementById("btnEmailMailto").href = "mailto:" + (res.forwardTo || "yuguoemail@yuconemail.cc.cd") +
-          "?subject=" + encodeURIComponent("玉国金融邮箱验证 - " + username) +
-          "&body=" + encodeURIComponent("请将本邮件转发至 yuguoemail@yuconemail.cc.cd 完成玉国金融邮箱验证\n\n用户名：" + username + "\n注册邮箱：" + _emailRegEmail);
-        var statusText = forceManual
-          ? "已重发 " + _emailRegResendCount + " 次，已自动切换为转发验证模式。请发送邮件后点击下方「刷新验证状态」"
-          : "请用您的邮箱发送验证邮件后点击下方「刷新验证状态」";
-        document.getElementById("emailPollStatus").textContent = statusText;
-        document.getElementById("emailPollStatus").style.color = "var(--gold-primary)";
-        _showToast(forceManual ? "自动发送已达上限，已切换为转发验证模式" : "请用您的邮箱发送验证邮件", "warning");
-      }
-    }).catch(function(err) {
-      _showToast("网络错误: " + (err.message || ""), "error");
-    }).finally(function() {
-      _resetTurnstile("regTurnstile");
-      btn.disabled = false;
-      btn.textContent = _emailRegResendCount >= 3 ? "重新生成验证码（手动模式）" : "重新生成验证码";
+      btn.textContent = "提交注册申请";
     });
   });
 
