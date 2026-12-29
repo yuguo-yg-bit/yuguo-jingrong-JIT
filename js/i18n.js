@@ -10,12 +10,26 @@
   "use strict";
 
   var LANGS = {
-    zh: { label: "中文", htmlLang: "zh-CN" },
-    en: { label: "English", htmlLang: "en" },
-    ja: { label: "日本語", htmlLang: "ja" },
-    pl: { label: "Polski", htmlLang: "pl" },
-    da: { label: "Dansk", htmlLang: "da" }
+    zh: { label: "中文", htmlLang: "zh-CN", flag: "🇨🇳" },
+    en: { label: "English", htmlLang: "en", flag: "🇬🇧" },
+    ja: { label: "日本語", htmlLang: "ja", flag: "🇯🇵" },
+    pl: { label: "Polski", htmlLang: "pl", flag: "🇵🇱" },
+    da: { label: "Dansk", htmlLang: "da", flag: "🇩🇰" }
   };
+
+  // 延迟加载的完整语言包（波兰语/丹麦语补充文案），默认英文页面不额外下载
+  var _scriptBase = (function () {
+    try {
+      var s = document.currentScript && document.currentScript.src;
+      if (s) return s.replace(/js\/i18n\.js(?:\?.*)?$/, "");
+    } catch (e) {}
+    return "";
+  })();
+  var LANG_PACK_URLS = {
+    pl: "js/i18n-pl-extra.js?v=1.1.0",
+    da: "js/i18n-da-extra.js?v=1.1.0"
+  };
+  var _langPackLoaded = {};
 
   // 精确词条：[English, 日本語]
   var D = {
@@ -785,7 +799,405 @@
     "管理员清零积分": ["Admin Reset Points", "管理者ポイントリセット"],
     "负积分自动归零": ["Negative Points Reset to Zero", "マイナスポイントを0に調整"],
     "积分变动": ["Points Change", "ポイント変動"],
-    "免费抽奖": ["Free Draw", "無料抽選"]
+    "免费抽奖": ["Free Draw", "無料抽選"],
+    "当前为匿名访客会话：本机拥有独立对话地址，其他访客无法查看您的聊天记录": ["Anonymous guest session: this device has a private chat address, and other visitors cannot view your messages", "匿名ゲストセッション：この端末専用のチャットアドレスで、他の訪問者は会話を閲覧できません"],
+    "暂无消息，发一句试试吧，管理员会尽快回复": ["No messages yet. Send one and the admin will reply soon.", "まだメッセージはありません。送信すると管理者がすぐに返信します"],
+    "加载失败，请稍后重试": ["Failed to load. Please try again later.", "読み込みに失敗しました。しばらくしてから再試行してください"],
+    "发送失败，请重试": ["Failed to send. Please try again.", "送信に失敗しました。再試行してください"],
+    "图片发送失败，请重试": ["Failed to send image. Please try again.", "画像の送信に失敗しました。再試行してください"],
+    "访客": ["Visitor", "ゲスト"]
+  });
+
+  // ===== 公共页面与提示文案补充（English / 日本語） =====
+  Object.assign(D, {
+    "玉国金融【全球通】 — 工会凭证优惠管理平台": ["Yuguo Finance [Global] — Union Voucher & Discount Management Platform","玉国金融【グローバル】 — 組合証憑優待管理プラットフォーム"],
+    "可选备注信息": ["Optional remarks","任意の備考情報"],
+    "如：京东自营 / 苏宁电器 / 国美 / 华为旗舰店...": ["e.g. JD Self-Operated / Suning / Gome / Huawei Flagship Store...","例：JD自営 / 蘇寧電器 / 国美 / HUAWEI旗艦店..."],
+    "如：Apple / 华为 / 小米 / 美的 / 海尔 / 索尼...": ["e.g. Apple / Huawei / Xiaomi / Midea / Haier / Sony...","例：Apple / HUAWEI / Xiaomi / Midea / Haier / SONY..."],
+    "如：4999.00元": ["e.g. 4999.00","例：4999.00元"],
+    "型号 / 序列号 / 其他补充说明（选填）": ["Model / Serial No. / Other details (optional)","型番 / シリアル番号 / その他補足（任意）"],
+    "请说明需要加急审核的原因（如：急需使用、活动时效截止...） 要求 10~500 字，便于管理员判断": ["Describe why urgent review is needed (e.g. need it urgently, event deadline...). 10–500 characters so the admin can assess.","緊急審査が必要な理由を入力してください（例：至急使用、キャンペーン期限間近...）。管理者が判断できるよう10〜500文字で記入。"],
+    "背景音乐": ["Background Music","BGM"],
+    "玉国社区 - 个人主页": ["Yuguo Community - Profile","玉国コミュニティ - マイページ"],
+    "更换封面": ["Change Cover","カバーを変更"],
+    "个人成就认证": ["Personal Achievements","個人実績認証"],
+    "新密码（留空不修改）": ["New Password (leave blank to keep unchanged)","新しいパスワード（空欄なら変更なし）"],
+    "暗金默认（免费）": ["Dark Gold (Default, Free)","ダークゴールド（デフォルト・無料）"],
+    "深海蓝（免费）": ["Deep Sea Blue (Free)","ディープオーシャンブルー（無料）"],
+    "森林绿（100积分解锁）": ["Forest Green (100 points to unlock)","フォレストグリーン（100ポイントで解除）"],
+    "玫瑰金（200积分解锁）": ["Rose Gold (200 points to unlock)","ローズゴールド（200ポイントで解除）"],
+    "日落橙（300积分解锁）": ["Sunset Orange (300 points to unlock)","サンセットオレンジ（300ポイントで解除）"],
+    "星云紫（500积分解锁）": ["Nebula Purple (500 points to unlock)","ネビュラパープル（500ポイントで解除）"],
+    "默认无框（免费）": ["Default No Frame (Free)","デフォルト（フレームなし・無料）"],
+    "金框（150积分解锁）": ["Gold Frame (150 points to unlock)","ゴールドフレーム（150ポイントで解除）"],
+    "钻石框（300积分解锁）": ["Diamond Frame (300 points to unlock)","ダイヤフレーム（300ポイントで解除）"],
+    "红宝石框（500积分解锁）": ["Ruby Frame (500 points to unlock)","ルビーフレーム（500ポイントで解除）"],
+    "彩虹框（800积分解锁）": ["Rainbow Frame (800 points to unlock)","レインボーフレーム（800ポイントで解除）"],
+    "分享你的状态...": ["Share your status...","ステータスを共有..."],
+    "输入地点名称，如：珠海市香洲区": ["Enter a location, e.g. Xiangzhou District, Zhuhai","地点名を入力（例：珠海市香洲区）"],
+    "介绍一下自己...": ["Tell us about yourself...","自己紹介を入力..."],
+    "所在城市": ["City","居住都市"],
+    "404 - 页面未找到": ["404 - Page Not Found","404 - ページが見つかりません"],
+    "JIT级别会员优惠券：7折、8折、9折、9.5折、10折、11折": ["JIT Member Coupon: 30% Off, 20% Off, 10% Off, 5% Off, No Discount, 10% Extra","JIT会員クーポン：7割、8割、9割、9.5割、10割、11割"],
+    "⚠️ 未能关联凭证，折数已存本地": ["⚠️ Could not link voucher; discount saved locally","⚠️ 証憑を関連付けできませんでした。割引率はローカルに保存しました"],
+    "⚠️ 老虎机加载失败，请刷新页面重试": ["⚠️ Failed to load slot machine. Please refresh the page and try again","⚠️ スロットの読み込みに失敗しました。ページを更新して再試行してください"],
+    "⚡ 加急申请已提交！管理员将优先审核": ["⚡ Urgent request submitted! Admin will review it first","⚡ 緊急申請を送信しました！管理者が優先的に審査します"],
+    "✅ 完成任务：添加凭证！+50经验 +15积分": ["✅ Task completed: Add Voucher! +50 EXP +15 points","✅ タスク完了：証憑追加！+50経験値 +15ポイント"],
+    "上传图片中...": ["Uploading image...","画像をアップロード中..."],
+    "内容不能超过500字": ["Content cannot exceed 500 characters","内容は500文字以内で入力してください"],
+    "凭证信息缺失，无法提交": ["Voucher information is missing; cannot submit","証憑情報が不足しているため送信できません"],
+    "凭证修改成功！": ["Voucher updated successfully!","証憑を修正しました！"],
+    "凭证审核通过后才能使用积分抵消": ["Points offset is available only after voucher approval","証憑の審査承認後にのみポイント相殺を利用できます"],
+    "凭证已发送": ["Voucher sent","証憑を送信しました"],
+    "凭证提交成功！": ["Voucher submitted successfully!","証憑を送信しました！"],
+    "加急理由不能超过 500 字": ["Urgent reason cannot exceed 500 characters","緊急理由は500文字以内で入力してください"],
+    "加急理由至少 10 个字，请详细说明紧急原因": ["Urgent reason must be at least 10 characters. Please explain the urgency in detail","緊急理由は10文字以上で入力してください。緊急の理由を詳しく説明してください"],
+    "发布成功！": ["Posted successfully!","投稿しました！"],
+    "只能对未审核的凭证申请加急": ["Urgent review can only be requested for pending vouchers","緊急審査は未審査の証憑のみ申請できます"],
+    "只能编辑未审核的凭证": ["Only pending vouchers can be edited","未審査の証憑のみ編集できます"],
+    "回复内容不能超过500字": ["Reply cannot exceed 500 characters","返信内容は500文字以内で入力してください"],
+    "回复成功": ["Reply sent","返信しました"],
+    "图片上传中...": ["Uploading image...","画像をアップロード中..."],
+    "图片上传功能不可用": ["Image upload is unavailable","画像アップロード機能は利用できません"],
+    "图片上传失败": ["Image upload failed","画像のアップロードに失敗しました"],
+    "图片不能超过20MB！": ["Images cannot exceed 20MB!","画像は20MBを超えられません！"],
+    "复制失败，请手动复制": ["Copy failed. Please copy manually","コピーに失敗しました。手動でコピーしてください"],
+    "头像文件不能超过1.5MB": ["Avatar file cannot exceed 1.5MB","アバターファイルは1.5MBを超えられません"],
+    "头像更新成功": ["Avatar updated successfully","アバターを更新しました"],
+    "定位失败，请手动输入地点": ["Location failed. Please enter the location manually","位置情報の取得に失敗しました。地点を手動で入力してください"],
+    "定位成功": ["Location acquired","位置情報を取得しました"],
+    "密码修改成功": ["Password changed successfully","パスワードを変更しました"],
+    "封面文件不能超过3MB": ["Cover file cannot exceed 3MB","カバーファイルは3MBを超えられません"],
+    "封面更新成功": ["Cover updated successfully","カバーを更新しました"],
+    "已提交，等待管理员确认付款": ["Submitted. Waiting for admin to confirm payment","送信しました。管理者の支払い確認をお待ちください"],
+    "已获取定位": ["Location acquired","位置情報を取得しました"],
+    "已退出登录": ["Signed out","ログアウトしました"],
+    "幸运抽奖启用失败": ["Failed to enable Lucky Draw","ラッキー抽選の有効化に失敗しました"],
+    "当前为白名单模式，您的账户未在白名单中": ["Whitelist mode is enabled, and your account is not on the whitelist","現在ホワイトリストモードです。お客様のアカウントはホワイトリストに含まれていません"],
+    "当前浏览器不支持定位": ["This browser does not support location","このブラウザは位置情報に対応していません"],
+    "您已被加入加急黑名单，不可申请加急": ["You have been added to the urgent blacklist and cannot request urgent review","緊急ブラックリストに追加されたため、緊急審査を申請できません"],
+    "您的设备不支持定位功能": ["Your device does not support location services","お使いの端末は位置情報機能に対応していません"],
+    "您还没有凭证可指定": ["You have no vouchers to select","指定できる証憑がまだありません"],
+    "提交失败: 接口缺失": ["Submission failed: API missing","送信に失敗しました: APIが見つかりません"],
+    "数据库连接失败，请刷新页面": ["Database connection failed. Please refresh the page","データベース接続に失敗しました。ページを更新してください"],
+    "无法加载凭证": ["Failed to load vouchers","証憑を読み込めません"],
+    "未选中通知": ["No notification selected","通知が選択されていません"],
+    "未选择凭证": ["No voucher selected","証憑が選択されていません"],
+    "本笔已使用积分抵消": ["Points offset applied to this transaction","この取引はポイント相殺済みです"],
+    "本笔无需抵消（抽奖结果是您赚钱）": ["No offset needed for this transaction (the draw result is in your favor)","この取引は相殺不要です（抽選結果はお客様の得）"],
+    "本轮幸运抽奖模式已开启": ["Lucky Draw mode is enabled for this round","このラウンドはラッキー抽選モードが有効です"],
+    "正在定位...": ["Locating...","位置情報を取得中..."],
+    "电器补贴凭证提交成功！等待管理员审核补贴比例": ["Appliance subsidy voucher submitted! Waiting for admin to review the subsidy rate","家電補助証憑を送信しました！管理者が補助率を審査します"],
+    "积分不足（10 积分 = 1 元），请先赚取积分": ["Insufficient points (10 points = ¥1). Please earn more points first","ポイント不足（10ポイント＝1元）。先にポイントを獲得してください"],
+    "积分账户已冻结，无法参与抽奖": ["Points account is frozen; cannot join the draw","ポイントアカウントが凍結されているため、抽選に参加できません"],
+    "线上购物凭证提交成功！": ["Online shopping voucher submitted successfully!","オンライン購入証憑を送信しました！"],
+    "编写凭证功能开发中": ["Manual voucher creation is under development","証憑作成機能は開発中です"],
+    "评论不能超过500字": ["Comment cannot exceed 500 characters","コメントは500文字以内で入力してください"],
+    "评论内容不能为空": ["Comment cannot be empty","コメント内容は空にできません"],
+    "评论成功": ["Comment posted","コメントしました"],
+    "该凭证已申请过加急，请耐心等待管理员审核": ["Urgent review has already been requested for this voucher. Please wait for admin review","この証憑はすでに緊急申請済みです。管理者の審査をお待ちください"],
+    "该账户已被列入黑名单，禁止登录": ["This account is blacklisted and cannot sign in","このアカウントはブラックリストに登録されており、ログインできません"],
+    "该账户已被管理员列入黑名单，禁止登录": ["This account has been blacklisted by an admin and cannot sign in","このアカウントは管理者によってブラックリストに登録されており、ログインできません"],
+    "请先登录": ["Please sign in first","先にログインしてください"],
+    "请先进入访客农场": ["Please enter the visitor farm first","先にゲスト農場へ入ってください"],
+    "请先选择要抽奖的凭证": ["Please select a voucher for the draw first","先に抽選する証憑を選択してください"],
+    "请输入内容或添加图片/凭证": ["Enter content or add an image/voucher","内容を入力するか、画像/証憑を追加してください"],
+    "请输入回复内容": ["Enter your reply","返信内容を入力してください"],
+    "请输入新密码": ["Enter new password","新しいパスワードを入力してください"],
+    "请选择要分享的凭证": ["Select a voucher to share","共有する証憑を選択してください"],
+    "资料已保存": ["Profile saved","プロフィールを保存しました"],
+    "转盘正在旋转中，请稍候...": ["The wheel is spinning. Please wait...","ルーレット回転中です。しばらくお待ちください..."],
+    "连续3天添加凭证 +30 积分！": ["Add vouchers 3 days in a row: +30 points!","3日連続で証憑を追加：+30ポイント！"],
+    "邀请链接已复制！": ["Invite link copied!","招待リンクをコピーしました！"],
+    "🍀 已兑换幸运抽奖！9.5折及以下概率提高": ["🍀 Lucky Draw redeemed! Higher chance of 5%+ discount","🍀 ラッキー抽選に交換しました！5%以上割引の確率アップ"],
+    "🎁 大额电器补贴为非抽奖模式，请等待管理员审核补贴比例~": ["🎁 Large appliance subsidy is non-draw mode. Please wait for admin to review the subsidy rate~","🎁 大型家電補助は抽選なしモードです。管理者が補助率を審査するまでお待ちください〜"],
+    "🎨 主题装扮已切换": ["🎨 Theme switched","🎨 テーマを切り替えました"],
+    "🏆 消费达人！月消费≥¥5000！+200经验 +100积分": ["🏆 Spending Pro! Monthly spending ≥¥5000! +200 EXP +100 points","🏆 消費達人！月間消費≥¥5000！+200経験値 +100ポイント"],
+    "🔮 完成任务：完成3次抽奖！+100经验 +30积分": ["🔮 Task completed: Complete 3 draws! +100 EXP +30 points","🔮 タスク完了：3回抽選を完了！+100経験値 +30ポイント"],
+    "🖼️ 头像框已切换": ["🖼️ Avatar frame switched","🖼️ アバターフレームを切り替えました"]
+  });
+
+  // ===== 动态文案补充（English / 日本語） =====
+  Object.assign(D, {
+    "大额电器补贴仅支持金额 ≥ 3000 元，当前：": ["Large appliance subsidy is only available for amounts ≥ ¥3000. Current: ","大型家電補助は金額 ≥ 3000元のみ対象です。現在："],
+    "⏳ 凭证审核通过后即可使用积分抵消差额": ["⏳ Points can offset the difference once the voucher is approved","⏳ 証憑の審査通過後にポイントで差額を相殺できます"],
+    "全部翻完！点击「揭晓折数」查看你的折扣": ["All flipped! Tap \"Reveal Discount\" to see your discount","すべてめくり終えました！「割引を発表」をタップして割引を確認"],
+    "积分账户已冻结，暂不可赚取或消耗积分": ["Points account is frozen; you cannot earn or spend points right now","ポイントアカウントが凍結中です。現在はポイントの獲得・消費ができません"],
+    "暂无凭证可分享，先去工作台上传凭证吧": ["No vouchers to share yet. Upload one in the Workspace first","共有できる証憑がありません。先にワークスペースで証憑をアップロードしましょう"],
+    "今日还有 1 次免费抽奖机会 🎁": ["You still have 1 free draw today 🎁","本日はまだ無料抽選が1回残っています 🎁"],
+    "今日免费已用，每次消耗 10 积分": ["Today's free draw is used; each draw costs 10 points","本日の無料分は使用済み。1回につき10ポイント消費"],
+    "💰 现金返现奖池（不影响折扣）": ["💰 Cashback Pool (does not affect discount)","💰 現金キャッシュバックプール（割引には影響しません）"],
+    "积分操作被拒绝（可能账户已冻结）": ["Points operation rejected (account may be frozen)","ポイント操作が拒否されました（アカウントが凍結されている可能性があります）"],
+    "⚡ 已申请加急，管理员将优先处理": ["⚡ Urgent review requested; the admin will prioritize it","⚡ 緊急申請済み。管理者が優先的に対応します"],
+    "暂无邀请记录，快去邀请好友吧！": ["No invitation records yet. Invite your friends now!","招待履歴はまだありません。友達を招待しましょう！"],
+    "张抽奖券已过期！记得及时使用~": [" draw tickets expired! Remember to use them in time~","枚の抽選券が期限切れになりました！早めに使用しましょう〜"],
+    "点击翻牌揭晓号码，匹配赢折扣！": ["Tap a card to reveal the number and match to win a discount!","カードをタップして番号をめくり、一致させて割引を獲得！"],
+    "暂无中奖记录，去工作台抽奖吧~": ["No win records yet. Try your luck in the Workspace~","当選履歴はまだありません。ワークスペースで抽選しましょう〜"],
+    "⚠️ Turso 记录：您有": ["⚠️ Turso record: you have ","⚠️ Turso記録：あなたには"],
+    "⚠️ 您已被加入加急黑名单，": ["⚠️ You have been added to the urgent blacklist; ","⚠️ 緊急ブラックリストに追加されました。"],
+    "稀有返现奖池（Lv3 解锁）": ["Rare Cashback Pool (Unlock at Lv3)","レア還元プール（Lv3で解除）"],
+    "稀有返现奖池（Lv3解锁）": ["Rare Cashback Pool (Unlock at Lv3)","レア還元プール（Lv3で解除）"],
+    "暂无中奖记录，快来抽奖吧~": ["No win records yet. Come and join the draw~","当選履歴はまだありません。ぜひ抽選に参加しましょう〜"],
+    "暂无消息，给客服发一条吧！": ["No messages yet. Send one to support!","メッセージはまだありません。サポートに1通送りましょう！"],
+    "还有牌没翻开，请全部翻完！": ["Some cards are still face down. Please flip them all!","まだめくっていないカードがあります。すべてめくってください！"],
+    "✗ 未通过，请再试一次（": ["✗ Verification failed. Please try again (","✗ 認証に失敗しました。もう一度お試しください（"],
+    "返现完成！折扣已锁定 ✨": ["Cashback completed! Discount locked ✨","キャッシュバック完了！割引が確定しました ✨"],
+    "请填写店铺 / 平台名称": ["Please enter the shop / platform name","店舗 / プラットフォーム名を入力してください"],
+    "请上传订单 / 付款截图": ["Please upload the order / payment screenshot","注文 / 支払いのスクリーンショットをアップロードしてください"],
+    "凭证加载失败，请稍后重试": ["Failed to load voucher. Please try again later","証憑の読み込みに失敗しました。後でもう一度お試しください"],
+    "好友注册成功，双方各得": ["Friend registered successfully; both of you get ","友達の登録が完了しました。双方にそれぞれ"],
+    "分。添加凭证可赚积分~": [" points. Add vouchers to earn points~","ポイント。証憑を追加してポイントを貯めましょう〜"],
+    "张超过20MB的图片！": [" images over 20MB!","枚の20MBを超える画像！"],
+    "公司请客啦！恭喜恭喜！": ["The company's treating! Congratulations!","会社のおごりです！おめでとうございます！"],
+    "⚠️ 抽奖出错，请重试": ["⚠️ Draw error. Please try again","⚠️ 抽選中にエラーが発生しました。再試行してください"],
+    "提交线上购物凭证失败:": ["Failed to submit online shopping voucher:","オンライン購入証憑の提出に失敗しました:"],
+    "提交电器补贴凭证失败:": ["Failed to submit appliance subsidy voucher:","家電補助証憑の提出に失敗しました:"],
+    "，交易完成需管理员确认": [", and admin confirmation is required to complete the transaction","、取引完了には管理者の確認が必要です"],
+    "暂无回复，快来抢沙发~": ["No replies yet. Be the first to reply~","返信はまだありません。一番乗りで返信しましょう〜"],
+    "稀有返现奖池（已关闭）": ["Rare Cashback Pool (Closed)","レア還元プール（終了）"],
+    "这个人很懒，还没写简介": ["This user is lazy and hasn't written a bio yet","このユーザーはまだ自己紹介を書いていません"],
+    "快来分享第一条状态吧！": ["Be the first to share a status!","最初のステータスを投稿しましょう！"],
+    "配一句话（可选）...": ["Add a caption (optional)...","ひとこと添える（任意）..."],
+    "老板亏了！大赚一笔！": ["The boss is losing out! Big win!","社長が大損！大儲け！"],
+    "刚好保本，下次再来！": ["Just broke even. Try again next time!","ちょうど損益ゼロ。また次回！"],
+    "小赚一点，手气不错~": ["A small gain—nice luck~","ちょっと得、運がいいですね〜"],
+    "超级福利！运气爆棚！": ["Super bonus! Incredible luck!","超お得！運が爆発！"],
+    "积分审核通过后发放）": [" points will be issued after review)","ポイントは審査通過後に付与されます）"],
+    "通知不存在或已被删除": ["Notification does not exist or has been deleted","通知が存在しないか、削除されています"],
+    "😅 没有匹配的号码": ["😅 No matching numbers","😅 一致する番号がありません"],
+    "🎉 恭喜获得积分！": ["🎉 Congrats on earning points!","🎉 ポイント獲得おめでとうございます！"],
+    "暂无评论，快来抢沙发": ["No comments yet. Be the first to comment","コメントはまだありません。一番乗りでコメントしましょう"],
+    "），不能重复抽奖！": [") and you cannot draw again!","）ため、重複して抽選できません！"],
+    "🎉 升级了！达到": ["🎉 Level up! Reached ","🎉 レベルアップ！"],
+    "🎊 完成！折扣：": ["🎊 Done! Discount: ","🎊 完了！割引："],
+    "| 老虎机返现：¥": ["| Slot cashback: ¥","｜スロット還元：¥"],
+    "请上传商品订单截图": ["Please upload the product order screenshot","商品注文のスクリーンショットをアップロードしてください"],
+    "请上传商品实物照片": ["Please upload a photo of the actual product","商品の実物写真をアップロードしてください"],
+    "消费金额格式不正确": ["Invalid spending amount format","利用金額の形式が正しくありません"],
+    "您需向工会支付：¥": ["You need to pay the union: ¥","組合へのお支払い額：¥"],
+    "发送者：管理员 ·": ["Sender: Admin ·","送信者：管理者 ·"],
+    "积分动作接口不可用": ["Points action API is unavailable","ポイント操作APIが利用できません"],
+    "未中奖，下次好运！": ["No win. Better luck next time!","未当選、次回の幸運を！"],
+    "暂无成就，继续加油": ["No achievements yet. Keep going!","実績はまだありません。引き続き頑張りましょう"],
+    "加载中奖墙中...": ["Loading winners wall...","当選者ウォールを読み込み中..."],
+    "我的专属邀请链接": ["My Exclusive Invite Link","あなた専用の招待リンク"],
+    "该订单已抽过奖（": ["This order has already been drawn (","この注文はすでに抽選済みです（"],
+    "所有奖品概率提升": ["All prize odds increased","全賞品の当選確率アップ"],
+    "老虎机不会跳出来": ["Slot machine won't pop up","スロットがポップアップしない"],
+    "🎯 开奖结果：": ["🎯 Draw result: ","🎯 抽選結果："],
+    "⚠️ 开奖失败：": ["⚠️ Draw failed: ","⚠️ 抽選に失敗しました："],
+    "经验 +10积分": ["EXP +10 points","経験値 +10ポイント"],
+    "张抽奖券已过期！": [" draw tickets expired!","枚の抽選券が期限切れになりました！"],
+    "用户拒绝定位请求": ["User denied the location request","ユーザーが位置情報のリクエストを拒否しました"],
+    "（工会额外给您）": ["(extra from the union for you)","（組合からの追加支給）"],
+    "选择要发送的凭证": ["Select a voucher to send","送信する証憑を選択"],
+    "内不可申请加急。": [" from now, urgent review is unavailable.","以内は緊急審査を申請できません。"],
+    "🎉 恭喜！匹配": ["🎉 Congrats! Matched ","🎉 おめでとう！"],
+    "😅 运气不佳~": ["😅 Better luck next time~","😅 運が悪かったですね〜"],
+    "还没有人发布动态": ["No one has posted yet","まだ誰も投稿していません"],
+    "加载凭证中...": ["Loading vouchers...","証憑を読み込み中..."],
+    ") + ' 中了": [") + ' won ",") + ' 当選 "],
+    "🎉 成功购买了": ["🎉 Successfully purchased ","🎉 購入成功："],
+    "积分账户已冻结": ["Points account is frozen","ポイントアカウントが凍結されています"],
+    "邀请好友得积分": ["Invite friends to earn points","友達を招待してポイントを獲得"],
+    "积分不足！需要": ["Insufficient points! Need ","ポイント不足！必要："],
+    "加载订单失败:": ["Failed to load orders:","注文の読み込みに失敗しました:"],
+    "每日1张抽奖券": ["1 draw ticket per day","毎日1枚の抽選券"],
+    "每日2张抽奖券": ["2 draw tickets per day","毎日2枚の抽選券"],
+    "抽奖券上限+1": ["Draw ticket limit +1","抽選券の上限 +1"],
+    "抽完没保存折数": ["Discount rate not saved after draw","抽選後に割引率が保存されていません"],
+    "添加第1张凭证": ["Add your 1st voucher","1枚目の証憑を追加"],
+    "累计10张凭证": ["Collect 10 vouchers","累計10枚の証憑"],
+    "🔥 连续打卡": ["🔥 Check-in streak","🔥 連続チェックイン"],
+    "积分，当前只有": [" points, currently only ","ポイント、現在は"],
+    "🖼️ 已解锁": ["🖼️ Unlocked","🖼️ 解除しました"],
+    "🎁 连续打卡": ["🎁 Check-in streak","🎁 連続チェックイン"],
+    "位置信息不可用": ["Location unavailable","位置情報が利用できません"],
+    "请输入余额金额": ["Please enter the balance amount","残高金額を入力してください"],
+    "保存修改失败:": ["Failed to save changes:","変更の保存に失敗しました:"],
+    "请上传商品截图": ["Please upload a product screenshot","商品のスクリーンショットをアップロードしてください"],
+    "请上传购物截图": ["Please upload a shopping screenshot","購入のスクリーンショットをアップロードしてください"],
+    "请填写品牌名称": ["Please enter the brand name","ブランド名を入力してください"],
+    "工会已代付：¥": ["Paid by the union: ¥","組合が立替済み：¥"],
+    "（需额外支付）": ["(extra payment required)","（追加のお支払いが必要）"],
+    "✅ 已抵消 ¥": ["✅ Offset ¥","✅ 相殺済み ¥"],
+    "加载凭证失败:": ["Failed to load vouchers:","証憑の読み込みに失敗しました:"],
+    "加急申请失败:": ["Failed to submit urgent request:","緊急申請の送信に失敗しました:"],
+    "积分不足，需要": ["Insufficient points, need ","ポイント不足、必要："],
+    "≈9.5折补贴": ["≈5% Off Subsidy","≈9.5割補助"],
+    "≈9.8折补贴": ["≈2% Off Subsidy","≈9.8割補助"],
+    "，无法发布动态": [", unable to publish post","、投稿できません"],
+    "密码修改失败:": ["Failed to change password:","パスワードの変更に失敗しました:"],
+    "加载中奖墙失败": ["Failed to load winners wall","当選者ウォールの読み込みに失敗しました"],
+    "分/个（库存:": [" pts each (stock: ","pt/個（在庫:"],
+    "移动过于平稳": ["Movement too smooth","動きが滑らかすぎます"],
+    "✓ 验证通过": ["✓ Verification passed","✓ 認証成功"],
+    "旋转中...": ["Spinning...","回転中..."],
+    "开奖中...": ["Drawing...","抽選中..."],
+    "【聊天专用】": ["[Chat only]","【チャット専用】"],
+    "暂无订单数据": ["No order data yet","注文データはまだありません"],
+    "⚡已申请加急": ["⚡ Urgent requested","⚡緊急申請済み"],
+    "暂无历史单据": ["No past orders yet","過去の伝票はまだありません"],
+    "您已经申请了": ["You have applied for ","あなたはすでに"],
+    "个凭证优惠！": [" voucher discount(s)!","件の証憑優待を申請済みです！"],
+    "解锁稀有奖池": ["Unlock Rare Pool","レアプールを解除"],
+    "审核优先通道": ["Priority Review Channel","審査優先チャネル"],
+    "🔒 未解锁": ["🔒 Locked","🔒 未解除"],
+    "🎪 未中奖": ["🎪 No Win","🎪 未当選"],
+    "🌧️ 未中": ["🌧️ No Win","🌧️ 未当選"],
+    "完成5次抽奖": ["Complete 5 draws","5回の抽選を完了"],
+    "连续打卡7天": ["7-day check-in streak","7日連続チェックイン"],
+    "🎨 已解锁": ["🎨 Unlocked","🎨 解除しました"],
+    "红宝石头像框": ["Ruby Avatar Frame","ルビーアバターフレーム"],
+    "获取中...": ["Fetching...","取得中..."],
+    "定位请求超时": ["Location request timed out","位置情報の要求がタイムアウトしました"],
+    "保存中...": ["Saving...","保存中..."],
+    "⚡VIP优先": ["⚡VIP Priority","⚡VIP優先"],
+    "您先支付：¥": ["You pay first: ¥","先にお支払い：¥"],
+    "抵消中...": ["Offsetting...","相殺中..."],
+    "积分抵消 ¥": ["Points Offset ¥","ポイント相殺 ¥"],
+    "凭证详情 #": ["Voucher Details #","証憑詳細 #"],
+    "100元返现": ["¥100 Cashback","100元キャッシュバック"],
+    "个号码，获得": [" numbers, win ","個の番号が一致、獲得："],
+    "现金返现奖池": ["Cashback Pool","現金キャッシュバックプール"],
+    "稀有池未解锁": ["Rare Pool Locked","レアプール未解除"],
+    "基础奖池 1": ["Basic Pool 1","ベーシックプール 1"],
+    "基础奖池 2": ["Basic Pool 2","ベーシックプール 2"],
+    "📅 加入于": ["📅 Joined: ","📅 登録日："],
+    "其他人的动态": ["Other Users' Posts","他のユーザーの投稿"],
+    "发布中...": ["Posting...","投稿中..."],
+    "🧾 已选：": ["🧾 Selected: ","🧾 選択済み："],
+    "还未开垦农田": ["No farmland cultivated yet","まだ農地を開拓していません"],
+    ">🛒 购买": [">🛒 Buy",">🛒 購入"],
+    "加载失败:": ["Load failed:","読み込みに失敗しました:"],
+    "未拖到终点": ["Not dragged to the end","終点までドラッグされていません"],
+    "已邀请好友": ["Friends Invited","招待した友達"],
+    "请稍后重试": ["Please try again later","後でもう一度お試しください"],
+    "次数已用完": ["No attempts left","回数を使い切りました"],
+    "\">去支付": ["\">Pay Now","\">支払いへ"],
+    "双倍积分日": ["Double Points Day","ポイント2倍デー"],
+    "无凭证ID": ["No voucher ID","証憑IDがありません"],
+    "真实姓名:": ["Real Name:","本名:"],
+    "达到Lv3": ["Reach Lv3","Lv3に到達"],
+    "达到Lv5": ["Reach Lv5","Lv5に到達"],
+    "解锁失败：": ["Unlock failed: ","解除に失敗しました："],
+    "深海蓝主题": ["Deep Sea Blue Theme","ディープオーシャンブルーテーマ"],
+    "森林绿主题": ["Forest Green Theme","フォレストグリーンテーマ"],
+    "玫瑰金主题": ["Rose Gold Theme","ローズゴールドテーマ"],
+    "日落橙主题": ["Sunset Orange Theme","サンセットオレンジテーマ"],
+    "星云紫主题": ["Nebula Purple Theme","ネビュラパープルテーマ"],
+    "金框头像框": ["Gold Avatar Frame","ゴールドアバターフレーム"],
+    "钻石头像框": ["Diamond Avatar Frame","ダイヤアバターフレーム"],
+    "彩虹头像框": ["Rainbow Avatar Frame","レインボーアバターフレーム"],
+    "⚠️ 您有": ["⚠️ You have ","⚠️ あなたの"],
+    "定位失败:": ["Location failed:","位置情報の取得に失敗しました:"],
+    "获得奖励：": ["Reward: ","獲得報酬："],
+    "您需补差额": ["You need to pay the difference","差額のお支払いが必要です"],
+    "抵消失败:": ["Offset failed:","相殺に失敗しました:"],
+    "兑换失败:": ["Redeem failed:","交換に失敗しました:"],
+    "用户先支付": ["User pays first","ユーザーが先に支払い"],
+    "工会先支付": ["Union pays first","組合が先に支払い"],
+    "拒绝原因：": ["Rejection reason: ","却下理由："],
+    "回复失败:": ["Reply failed:","返信に失敗しました:"],
+    "封禁理由：": ["Ban reason: ","利用禁止理由："],
+    "已申请加急": ["Urgent Review Requested","緊急申請済み"],
+    "返现 5%": ["5% Cashback","5%キャッシュバック"],
+    "返现 2%": ["2% Cashback","2%キャッシュバック"],
+    "封顶20元": ["Max ¥20","上限20元"],
+    "20元返现": ["¥20 Cashback","20元キャッシュバック"],
+    "50元返现": ["¥50 Cashback","50元キャッシュバック"],
+    "好运连连！": ["Lucky Streak!","幸運続き！"],
+    "小有收获！": ["A small win!","ちょっとした収穫！"],
+    "公司请客！": ["Company's treat!","会社のおごり！"],
+    "老板大气！": ["The boss is generous!","社長太っ腹！"],
+    "超级福利！": ["Super bonus!","超お得！"],
+    "🎯 匹配": ["🎯 Match","🎯 一致"],
+    "你已被禁言": ["You have been muted","ミュートされています"],
+    "发布失败:": ["Post failed:","投稿に失敗しました:"],
+    "评论失败:": ["Comment failed:","コメントに失敗しました:"],
+    "购买失败:": ["Purchase failed:","購入に失敗しました:"],
+    "操作过快": ["Too many actions. Please slow down","操作が速すぎます"],
+    "电器凭证": ["Appliance Voucher","家電証憑"],
+    "普通凭证": ["Regular Voucher","通常証憑"],
+    "线上购物": ["Online Shopping","オンラインショッピング"],
+    "消费新人": ["New Spender","消費ビギナー"],
+    "基础奖池": ["Basic Pool","ベーシックプール"],
+    "经验值:": ["EXP:","経験値:"],
+    "初次凭证": ["First Voucher","初回証憑"],
+    "凭证达人": ["Voucher Expert","証憑マスター"],
+    "抽奖新手": ["Draw Rookie","抽選ビギナー"],
+    "金牌用户": ["Gold Member","ゴールドユーザー"],
+    "！（消耗": ["! (uses ","！（消費 "],
+    "天！获得": [" days! You get ","日！獲得："],
+    "保存修改": ["Save Changes","変更を保存"],
+    "原价：¥": ["Original price: ¥","元値：¥"],
+    "工会返还": ["Union Rebate","組合還元"],
+    "成功使用": ["Successfully used ","正常に使用："],
+    "聊天消息": ["Chat Messages","チャットメッセージ"],
+    "订单照片": ["Order Photo","注文写真"],
+    "· 金额": ["· Amount","· 金額"],
+    "9.5折": ["5% Off","9.5割"],
+    "下次好运": ["Better Luck Next Time","次回の幸運を"],
+    "小额惊喜": ["Small Surprise","小額サプライズ"],
+    "大额免单": ["Big Free Order","高額無料特典"],
+    "个号码！": [" numbers!","個の番号！"],
+    "稀有奖池": ["Rare Pool","レアプール"],
+    "未知店铺": ["Unknown Shop","不明な店舗"],
+    "（原因：": ["(reason: ","（理由："],
+    "最多上传": ["Up to ","最大"],
+    "我的位置": ["My Location","現在地"],
+    "展开 ▾": ["Expand ▾","展開 ▾"],
+    "货架空空": ["Shelf is empty","棚は空です"],
+    "关 闭": ["Close","閉じる"],
+    "已跳过": ["Skipped ","スキップ："],
+    "返现!": ["Cashback!","キャッシュバック!"],
+    "头像框": ["Avatar Frame","アバターフレーム"],
+    "已定位": ["Location Set","位置情報取得済み"],
+    "经度:": ["Longitude:","経度:"],
+    "纬度:": ["Latitude:","緯度:"],
+    "折扣：": ["Discount: ","割引："],
+    "店铺：": ["Shop: ","店舗："],
+    "金额：": ["Amount: ","金額："],
+    "未抽奖": ["Not Drawn","未抽選"],
+    "条回复": [" replies","件の返信"],
+    "无返现": ["No Cashback","キャッシュバックなし"],
+    "恭喜！": ["Congrats!","おめでとう！"],
+    "保本！": ["Broke Even!","損益ゼロ！"],
+    "小赚！": ["Small Gain!","ちょっと得！"],
+    "未开放": ["Not Open","未開放"],
+    "未中奖": ["No Win","未当選"],
+    "分钟前": [" min ago","分前"],
+    "小时前": [" hr ago","時間前"],
+    "已过期": ["Expired","期限切れ"],
+    "张图片": [" images","枚の画像"],
+    "已添加": ["Added","追加済み"],
+    "胡萝卜": ["Carrot","ニンジン"],
+    "向日葵": ["Sunflower","ヒマワリ"],
+    "生长中": ["Growing","成長中"],
+    "已成熟": ["Mature","成熟"],
+    "！花费": ["! Cost ","！消費 "],
+    "返现": ["Cashback","キャッシュバック"],
+    "匿名": ["Anonymous","匿名"],
+    "主题": ["Theme","テーマ"],
+    "电汇": ["Wire Transfer","銀行振込"],
+    "现金": ["Cash","現金"],
+    "签名": ["Signature","署名"],
+    "全体": ["All","全体"],
+    "定向": ["Targeted","指定"],
+    "未知": ["Unknown","不明"],
+    "0折": ["Free","0割"],
+    "匹配": ["Match","一致"],
+    "天前": [" days ago","日前"],
+    "小麦": ["Wheat","小麦"],
+    "玉米": ["Corn","トウモロコシ"],
+    "草莓": ["Strawberry","イチゴ"],
+    "番茄": ["Tomato","トマト"],
+    "空地": ["Empty Plot","空区画"],
+    "枯死": ["Withered","枯死"],
+    "第": ["Page ","第"],
+    "页": ["Page","ページ"],
+    "我": ["Me","自分"],
+    "空": ["Empty","空"]
   });
 
   // ===== Polski（波兰语）=====
@@ -959,7 +1371,13 @@
     "地址": "Adres", "电话": "Telefon", "国家": "Kraj", "省份": "Region", "城市": "Miasto",
     "在线客服": "Wsparcie online", "联系客服": "Kontakt z pomocą", "发送图片": "Wyślij zdjęcie",
     "输入消息...": "Wpisz wiadomość...", "我的通知": "Moje powiadomienia", "积分规则说明": "Zasady punktów",
-    "我知道了": "Rozumiem", "知道了": "Rozumiem", "确认购买": "Potwierdź zakup", "确认花费": "Koszt punktów"
+    "我知道了": "Rozumiem", "知道了": "Rozumiem", "确认购买": "Potwierdź zakup", "确认花费": "Koszt punktów",
+    "当前为匿名访客会话：本机拥有独立对话地址，其他访客无法查看您的聊天记录": "Sesja gościa anonimowego: to urządzenie ma własny adres czatu, a inni goście nie mogą zobaczyć Twoich wiadomości",
+    "暂无消息，发一句试试吧，管理员会尽快回复": "Brak wiadomości. Wyślij wiadomość, a administrator wkrótce odpowie",
+    "加载失败，请稍后重试": "Nie udało się załadować. Spróbuj ponownie później",
+    "发送失败，请重试": "Nie udało się wysłać. Spróbuj ponownie",
+    "图片发送失败，请重试": "Nie udało się wysłać zdjęcia. Spróbuj ponownie",
+    "访客": "Gość"
   };
 
   // ===== Dansk（丹麦语）=====
@@ -1358,7 +1776,13 @@
     "空气净化器 / 加湿器": "Luftrenser / luftfugter", "扫地机器人 / 洗地机": "Robotsuger / gulvvasker",
     "其他大家电": "Andre store hvidevarer", "淘宝": "Taobao", "抖音": "Douyin", "京东": "JD.com",
     "拼多多": "Pinduoduo", "其他": "Andet", "中国体育彩票": "China Sports Lottery",
-    "消耗": "Koster", "45 积分": "45 point", "分": "point", "当前：": "Aktuelt: "
+    "消耗": "Koster", "45 积分": "45 point", "分": "point", "当前：": "Aktuelt: ",
+    "当前为匿名访客会话：本机拥有独立对话地址，其他访客无法查看您的聊天记录": "Anonym gæstesession: denne enhed har sin egen chatadresse, og andre gæster kan ikke se dine beskeder",
+    "暂无消息，发一句试试吧，管理员会尽快回复": "Ingen beskeder endnu. Send en besked, så svarer administratoren snart",
+    "加载失败，请稍后重试": "Kunne ikke indlæses. Prøv igen senere",
+    "发送失败，请重试": "Kunne ikke sendes. Prøv igen",
+    "图片发送失败，请重试": "Kunne ikke sende billedet. Prøv igen",
+    "访客": "Gæst"
   });
 
   // 短语表（长词优先），用于组合型文案的兜底翻译
@@ -1612,7 +2036,7 @@
     return t == null ? str : lead + t + trail;
   }
 
-  var SKIP_SELECTOR = "script,style,noscript,textarea,code,pre,[contenteditable='true'],[contenteditable=''],[data-no-i18n],.i18n-skip,.no-i18n,.status-content,.post-content,.comment-content,.comment-text,.msg-content,.chat-content,.message-content,.bubble-content,.user-content,.voucher-remark,.shop-name,.profile-bio";
+  var SKIP_SELECTOR = "script,style,noscript,textarea,code,pre,svg,canvas,[contenteditable='true'],[contenteditable=''],[data-no-i18n],.i18n-skip,.no-i18n,.status-content,.post-content,.comment-content,.comment-text,.msg-content,.chat-content,.message-content,.bubble-content,.user-content,.voucher-remark,.shop-name,.profile-bio";
   function isSkipped(node) {
     var el = node && node.nodeType === 1 ? node : (node && node.parentElement);
     if (!el || !el.closest) return false;
@@ -1736,6 +2160,15 @@
       var label = LANGS[currentLang].label;
       if (curEl.textContent !== label) curEl.textContent = label;
     }
+    var flagEl = document.getElementById("jitLangFlag");
+    if (flagEl) flagEl.textContent = LANGS[currentLang].flag;
+    var options = document.querySelectorAll("#jitLangSwitch [data-lang]");
+    for (var i = 0; i < options.length; i++) {
+      var on = options[i].getAttribute("data-lang") === currentLang;
+      if (on) options[i].classList.add("active");
+      else options[i].classList.remove("active");
+      options[i].setAttribute("aria-selected", on ? "true" : "false");
+    }
     document.documentElement.setAttribute("lang", LANGS[currentLang].htmlLang);
   }
 
@@ -1745,11 +2178,14 @@
     try { localStorage.setItem("jit_lang_v2", lang); } catch (e) {}
     applyAll();
     closeMenu();
+    ensureLangPack(lang);
   }
 
   function closeMenu() {
     var sw = document.getElementById("jitLangSwitch");
     if (sw) sw.classList.remove("open");
+    var btn = document.getElementById("jitLangBtn");
+    if (btn) btn.setAttribute("aria-expanded", "false");
   }
 
   function createSwitcher() {
@@ -1758,37 +2194,104 @@
     wrap.id = "jitLangSwitch";
     wrap.className = "jit-lang-switch i18n-skip";
     wrap.setAttribute("data-no-i18n", "1");
+    var order = ["zh", "en", "ja", "pl", "da"];
+    var menuHtml = "";
+    for (var i = 0; i < order.length; i++) {
+      var code = order[i];
+      menuHtml += '<button type="button" role="option" data-lang="' + code + '" data-no-i18n="1">' +
+        '<span class="jit-lang-flag">' + LANGS[code].flag + '</span><span>' + LANGS[code].label + '</span></button>';
+    }
     wrap.innerHTML =
-      '<button type="button" class="jit-lang-btn" id="jitLangBtn" aria-label="Language">🌐 <span id="jitLangCurrent">' + LANGS[currentLang].label + '</span></button>' +
-      '<div class="jit-lang-menu">' +
-      '<button type="button" data-lang="zh">中文</button>' +
-      '<button type="button" data-lang="en">English</button>' +
-      '<button type="button" data-lang="ja">日本語</button>' +
-      '<button type="button" data-lang="pl">Polski</button>' +
-      '<button type="button" data-lang="da">Dansk</button>' +
-      '</div>';
-    document.body.appendChild(wrap);
+      '<button type="button" class="jit-lang-btn" id="jitLangBtn" aria-label="Language" aria-haspopup="listbox" aria-expanded="false">' +
+      '<span class="jit-lang-flag" id="jitLangFlag">' + LANGS[currentLang].flag + '</span>' +
+      '<span class="jit-lang-label" id="jitLangCurrent">' + LANGS[currentLang].label + '</span>' +
+      '<span class="jit-lang-caret">▾</span>' +
+      '</button>' +
+      '<div class="jit-lang-menu" role="listbox">' + menuHtml + '</div>';
+    var mount = document.getElementById("jitLangMount");
+    if (mount) {
+      wrap.className += " in-header";
+      mount.appendChild(wrap);
+    } else {
+      document.body.appendChild(wrap);
+    }
     var style = document.createElement("style");
     style.id = "jitLangStyle";
     style.textContent =
-      ".jit-lang-switch{position:fixed;right:16px;bottom:16px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans',sans-serif;color:#e8eefc;direction:ltr;text-align:left}" +
-      ".jit-lang-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(120,170,255,.38);background:rgba(12,20,38,.88);color:#e8eefc;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(0,0,0,.35)}" +
-      ".jit-lang-btn:hover{border-color:rgba(120,170,255,.8);background:rgba(20,32,58,.95)}" +
-      ".jit-lang-menu{display:none;position:absolute;right:0;bottom:46px;min-width:128px;padding:6px;border-radius:12px;border:1px solid rgba(120,170,255,.35);background:rgba(12,20,38,.96);box-shadow:0 8px 24px rgba(0,0,0,.45)}" +
+      ".jit-lang-switch{position:fixed;top:12px;right:16px;z-index:2147483000;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans',sans-serif;color:#e8eefc;direction:ltr;text-align:left}" +
+      ".jit-lang-switch.in-header{position:relative;top:auto;right:auto;z-index:60;display:flex;align-items:center}" +
+      ".jit-lang-btn{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:10px;border:1px solid rgba(120,170,255,.3);background:rgba(12,20,38,.82);color:#e8eefc;font-size:13px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,.22);transition:all .15s}" +
+      ".jit-lang-btn:hover{border-color:rgba(120,170,255,.75);background:rgba(20,32,58,.96)}" +
+      ".jit-lang-flag{font-size:16px;line-height:1;display:inline-flex;align-items:center}" +
+      ".jit-lang-caret{font-size:10px;opacity:.7;margin-left:1px;transition:transform .15s}" +
+      ".jit-lang-switch.open .jit-lang-caret{transform:rotate(180deg)}" +
+      ".jit-lang-menu{display:none;position:absolute;top:calc(100% + 6px);right:0;min-width:170px;padding:6px;border-radius:12px;border:1px solid rgba(120,170,255,.32);background:rgba(12,20,38,.98);box-shadow:0 10px 28px rgba(0,0,0,.5);z-index:100}" +
       ".jit-lang-switch.open .jit-lang-menu{display:block}" +
-      ".jit-lang-menu button{display:block;width:100%;padding:8px 12px;border:0;border-radius:8px;background:transparent;color:#e8eefc;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap}" +
+      ".jit-lang-menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:#e8eefc;font-size:13px;text-align:left;cursor:pointer;white-space:nowrap}" +
       ".jit-lang-menu button:hover{background:rgba(80,140,255,.18);color:#fff}" +
-      "@media(max-width:600px){.jit-lang-switch{right:10px;bottom:10px}.jit-lang-btn{padding:7px 11px;font-size:12px}}";
+      ".jit-lang-menu button.active{background:rgba(80,140,255,.24);color:#fff;font-weight:600}" +
+      ".jit-lang-menu .jit-lang-flag{font-size:17px;width:20px;justify-content:center}" +
+      "@media(max-width:600px){.jit-lang-switch{top:10px;right:10px}.jit-lang-btn{height:34px;padding:0 10px;font-size:12px}.jit-lang-switch.in-header .jit-lang-label{display:none}.jit-lang-switch.in-header .jit-lang-btn{width:34px;padding:0;justify-content:center}.jit-lang-switch.in-header .jit-lang-caret{display:none}}";
     document.head.appendChild(style);
-    document.getElementById("jitLangBtn").addEventListener("click", function (e) {
+    var switchBtn = document.getElementById("jitLangBtn");
+    switchBtn.addEventListener("click", function (e) {
       e.stopPropagation();
       wrap.classList.toggle("open");
+      switchBtn.setAttribute("aria-expanded", wrap.classList.contains("open") ? "true" : "false");
     });
     wrap.addEventListener("click", function (e) {
       var btn = e.target.closest ? e.target.closest("[data-lang]") : null;
       if (btn) { e.stopPropagation(); setLang(btn.getAttribute("data-lang")); }
     });
     document.addEventListener("click", closeMenu);
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeMenu();
+    });
+  }
+
+  // ===== 补充词典（按需加载，避免拖慢默认语言首屏） =====
+  function extendGlobal() {
+    try {
+      var ed = window.JIT_I18N_EXTEND_D;
+      if (ed && typeof ed === "object") {
+        Object.keys(ed).forEach(function (k) { if (k && ed[k]) D[k] = ed[k]; });
+      }
+    } catch (e) {}
+  }
+
+  function mergeExtraPack(lang) {
+    var all = (typeof window !== "undefined" && window.JIT_I18N_EXTRA) || {};
+    var pack = all[lang];
+    var target = lang === "pl" ? PL : (lang === "da" ? DA : null);
+    if (!pack || !target) return false;
+    var n = 0;
+    Object.keys(pack).forEach(function (k) {
+      if (k && pack[k]) { target[k] = pack[k]; n++; }
+    });
+    return n > 0;
+  }
+
+  function ensureLangPack(lang) {
+    if (lang !== "pl" && lang !== "da") return;
+    if (_langPackLoaded[lang]) return;
+    if (mergeExtraPack(lang)) {
+      _langPackLoaded[lang] = true;
+      if (currentLang === lang) applyAll();
+      return;
+    }
+    var src = LANG_PACK_URLS[lang];
+    if (!src) return;
+    _langPackLoaded[lang] = true;
+    var s = document.createElement("script");
+    s.src = _scriptBase + src;
+    s.async = true;
+    s.setAttribute("data-lang-pack", lang);
+    s.onload = function () {
+      mergeExtraPack(lang);
+      if (currentLang === lang) applyAll();
+    };
+    s.onerror = function () { _langPackLoaded[lang] = false; };
+    (document.head || document.documentElement).appendChild(s);
   }
 
   function startObserver() {
@@ -1823,15 +2326,22 @@
 
   function boot() {
     originTitle = document.title || "";
+    extendGlobal();
     createSwitcher();
     applyAll();
     startObserver();
+    ensureLangPack(currentLang);
   }
 
   window.JIT_I18N = {
     getLang: function () { return currentLang; },
     setLang: setLang,
-    t: function (text) { return translateString(String(text || ""), currentLang); }
+    t: function (text) { return translateString(String(text || ""), currentLang); },
+    extendD: function (map) {
+      if (!map || typeof map !== "object") return;
+      Object.keys(map).forEach(function (k) { if (k && map[k]) D[k] = map[k]; });
+      applyAll();
+    }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

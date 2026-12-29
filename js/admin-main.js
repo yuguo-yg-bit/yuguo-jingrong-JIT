@@ -1320,8 +1320,9 @@ var JITAdmin = (function() {
       var html = "";
       userIds.forEach(function(uid) {
         var active = currentChatUser && currentChatUser.userId === uid ? " active" : "";
+        var label = /^访客_[a-f0-9]{16,32}$/.test(uid) ? ("访客 " + uid.slice(3, 11) + "…") : uid;
         html += '<div class="chat-user-item' + active + '" data-user="' + _escapeHtml(uid) + '">';
-        html += '<div class="chat-user-name">' + _escapeHtml(uid) + '</div>';
+        html += '<div class="chat-user-name">' + _escapeHtml(label) + '</div>';
         html += '</div>';
       });
       listEl.innerHTML = html;
@@ -1337,7 +1338,8 @@ var JITAdmin = (function() {
 
   var selectChatUser = function(userId) {
     currentChatUser = { userId: userId };
-    document.getElementById("chatHeaderText").textContent = "与 " + userId + " 聊天中";
+    var label = /^访客_[a-f0-9]{16,32}$/.test(userId) ? ("访客 " + userId.slice(3, 11) + "…") : userId;
+    document.getElementById("chatHeaderText").textContent = "与 " + label + " 聊天中";
     document.getElementById("chatInput").disabled = false;
     document.getElementById("btnChatSend").disabled = false;
     var imgBtn = document.getElementById("btnChatImage");

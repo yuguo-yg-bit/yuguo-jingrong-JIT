@@ -10,6 +10,8 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>玉国金融【全球通】</title>
+<link rel="preconnect" href="https://yuguojinrong.hostless.app" crossorigin>
+<link rel="dns-prefetch" href="https://yuguojinrong.hostless.app">
 <link rel="icon" type="image/png" href="Logo.png?v=3.5.2">
 <link rel="stylesheet" href="css/style.css?v=3.5.1">
 <style>
@@ -327,7 +329,7 @@
 }
 </style>
 <script src="js/site-gate.js?v=1.0.3" defer></script>
-<script src="js/i18n.js?v=1.1.0" defer></script>
+<script src="js/i18n.js?v=1.3.0" defer></script>
 </head>
 <body>
 <div class="version-watermark" id="versionWatermark">v3.5.2</div>
@@ -398,6 +400,7 @@
       </button>
       <span class="topbar-title" id="topbarTitle">首页动态</span>
       <div class="topbar-spacer"></div>
+      <div id="jitLangMount" class="topbar-lang-mount" style="display:flex;align-items:center;"></div>
       <div class="topbar-points" id="topbarPoints" style="cursor:pointer;" title="前往积分中心">
         <span class="topbar-points-icon">💰</span>
         <span class="topbar-points-val" id="topbarPointsVal"><span class="sk sk-pill"></span></span>
@@ -1567,8 +1570,7 @@
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
 <script src="js/app.js?v=3.6.3" defer></script>
-<script src="js/community.js?v=3.6.2" defer></script>
-<script src="js/community-loader.js?v=3.5.2" defer></script>
+<script src="js/community-loader.js?v=3.5.3" defer></script>
 <script>
 (function() {
   'use strict';
@@ -1648,14 +1650,32 @@
     syncPoints();
   });
 
+  // 按需加载脚本（社区模块较大，首屏不下载，进入个人中心/社区时再加载）
+  var _lazyScripts = {};
+  function ensureScript(src, marker) {
+    if (marker && window[marker]) return Promise.resolve();
+    if (_lazyScripts[src]) return _lazyScripts[src];
+    _lazyScripts[src] = new Promise(function(resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function() { resolve(); };
+      s.onerror = function() { delete _lazyScripts[src]; reject(new Error('脚本加载失败: ' + src)); };
+      document.head.appendChild(s);
+    });
+    return _lazyScripts[src];
+  }
+
   function switchPage(pageName) {
     // 我的农场仍是独立页面，保持原跳转
     if (pageName === 'farm') { window.location.href = '/farm'; return; }
     if (!pages[pageName]) return;
 
-    // 个人中心 / 社区：片段懒加载（局部骨架屏已内置在挂载点，不再整屏遮挡）
+    // 个人中心 / 社区：脚本与片段均按需懒加载（局部骨架屏已内置，不再整屏遮挡）
     if ((pageName === 'profile' || pageName === 'community') && window.JITCommunityLoader) {
-      window.JITCommunityLoader.mount().catch(function() {
+      ensureScript('js/community.js?v=3.6.2', 'JITCommunity').then(function() {
+        return window.JITCommunityLoader.mount();
+      }).catch(function() {
         var mount = document.getElementById(pageName === 'profile' ? 'profileMount' : 'communityMount');
         if (mount) mount.innerHTML = '<div class="feed-loading">内容加载失败，请刷新页面重试</div>';
       });

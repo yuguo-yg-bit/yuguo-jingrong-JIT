@@ -11,7 +11,8 @@ var JITCommunityLoader = (function() {
   };
 
   function _fetchFragment(url) {
-    return fetch(url, { cache: "no-store" }).then(function(res) {
+    // 使用 HTTP 缓存 + ETag 重新校验，既保证片段及时更新又避免重复下载
+    return fetch(url, { cache: "no-cache" }).then(function(res) {
       if (!res.ok) throw new Error("加载片段失败: " + url + " (" + res.status + ")");
       return res.text();
     });
