@@ -1495,6 +1495,69 @@ var JITAdmin = (function() {
     _showToast("抽奖配置已保存！");
   };
 
+  // ========= 注册审核（人工认证） =========
+  var loadRegistrations = function() {
+    var tbody = document.getElementById("regReviewList");
+    if (!tbody) return;
+    tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">' + (window._JIT_LOADING_HTML || '加载中...') + '</td></tr>';
+    JITApi.getPendingRegistrations().then(function(rows) {
+      rows = rows || [];
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">暂无待审核注册申请</td></tr>';
+        return;
+      }
+      var html = "";
+      rows.forEach(function(r) {
+        var region = [r.country, r.province, r.city].filter(Boolean).join(" / ");
+        var email = r.email || r.oauth_email || r.oauth_id || "";
+        var t = r.created_at ? String(r.created_at).replace("T", " ").slice(0, 19) : "—";
+        html += '<tr>' +
+          '<td>' + _escapeHtml(String(r.username || "")) + '</td>' +
+          '<td>' + _escapeHtml(String(email || "—")) + '</td>' +
+          '<td>' + _escapeHtml(String(r.full_name || "—")) + '</td>' +
+          '<td>' + _escapeHtml(region || "—") + '</td>' +
+          '<td>' + _escapeHtml(String(r.referrer || "—")) + '</td>' +
+          '<td>' + _escapeHtml(t) + '</td>' +
+          '<td style="white-space:nowrap;">' +
+            '<button class="action-btn btn-approve-reg" data-id="' + _escapeHtml(String(r.id || "")) + '" data-name="' + _escapeHtml(String(r.username || "")) + '" style="border-color:#4caf50;color:#4caf50;background:rgba(76,175,80,0.2);margin-right:6px;">通过</button>' +
+            '<button class="action-btn btn-reject-reg" data-id="' + _escapeHtml(String(r.id || "")) + '" data-name="' + _escapeHtml(String(r.username || "")) + '" style="border-color:#f44336;color:#f44336;background:rgba(244,67,54,0.2);">拒绝</button>' +
+          '</td>' +
+        '</tr>';
+      });
+      tbody.innerHTML = html;
+      tbody.querySelectorAll(".btn-approve-reg").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var id = this.getAttribute("data-id");
+          var name = this.getAttribute("data-name");
+          if (!confirm("确认通过「" + name + "」的注册申请？通过后该用户即可使用密码登录。")) return;
+          this.disabled = true;
+          JITApi.approveRegistration(id).then(function() {
+            _showToast("已通过注册申请: " + name);
+            loadRegistrations();
+          }).catch(function(e) {
+            _showToast("操作失败: " + (e && e.message ? e.message : "未知错误"));
+          });
+        });
+      });
+      tbody.querySelectorAll(".btn-reject-reg").forEach(function(btn) {
+        btn.addEventListener("click", function() {
+          var id = this.getAttribute("data-id");
+          var name = this.getAttribute("data-name");
+          if (!confirm("确认拒绝「" + name + "」的注册申请？")) return;
+          this.disabled = true;
+          JITApi.rejectRegistration(id).then(function() {
+            _showToast("已拒绝注册申请: " + name);
+            loadRegistrations();
+          }).catch(function(e) {
+            _showToast("操作失败: " + (e && e.message ? e.message : "未知错误"));
+          });
+        });
+      });
+    }).catch(function(e) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">加载失败: ' + _escapeHtml(String(e && e.message ? e.message : "未知错误")) + '</td></tr>';
+    });
+  };
+
   var loadUsers = function() {
     var users = JITConfig.getUsers();
     var html = "";
@@ -1883,6 +1946,7 @@ var JITAdmin = (function() {
   var _tabLoaded = {};
   var _tabLoaders = {
     review: function(force) { loadIssues(force); },
+    regReview: function() { loadRegistrations(); },
     chat: function() {
       loadIssues().then(function() {
         loadChatUsers();
@@ -1912,67 +1976,30 @@ var JITAdmin = (function() {
   var init = function() {
     if (!checkLoginStatus()) return;
 
-    // ===== Cloudflare Turnstile（管理员登录同样需要人机验证） =====
-    var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
-    var TURNSTILE_REQUIRED = true; // 紧急开关：true=强制人机验证
-    var _tsWidget = null;
-    var _tsErrorCode = "";
-    var _renderAdminTurnstile = function() {
-      if (!window.turnstile || _tsWidget !== null) return !!window.turnstile;
-      var el = document.getElementById("adminTurnstile");
-      if (!el) return false;
-      try {
-        _tsWidget = window.turnstile.render(el, {
-          sitekey: TURNSTILE_SITE_KEY,
-          language: "zh-cn",
-          theme: "dark",
-          "error-callback": function(code) { _tsErrorCode = code; }
-        });
-      } catch (e) {}
-      return !!window.turnstile;
-    };
-    var _adminTsToken = function() {
-      if (!window.turnstile || _tsWidget === null) return "";
-      try { return window.turnstile.getResponse(_tsWidget) || ""; } catch (e) { return ""; }
-    };
-    var _resetAdminTs = function() {
-      if (!window.turnstile || _tsWidget === null) return;
-      try { window.turnstile.reset(_tsWidget); } catch (e) {}
-    };
-    if (!_renderAdminTurnstile()) {
-      var _tsTries = 0;
-      var _tsTimer = setInterval(function() {
-        _tsTries++;
-        if (_renderAdminTurnstile() || _tsTries > 40) clearInterval(_tsTimer);
-      }, 250);
-    }
-
+    // ===== 管理员登录（独立登录页，无需人机验证） =====
     document.getElementById("btnAdminLogin").addEventListener("click", function() {
       var password = document.getElementById("adminPassword").value.trim();
       var errorEl = document.getElementById("loginError");
       var btn = document.getElementById("btnAdminLogin");
-      var tsToken = _adminTsToken();
-      if (!tsToken && TURNSTILE_REQUIRED) {
+      if (!password) {
         errorEl.style.display = "block";
-        errorEl.textContent = !window.turnstile
-          ? "人机验证组件加载失败，请刷新页面后重试"
-          : (_tsErrorCode ? "人机验证加载失败（错误码 " + _tsErrorCode + "），请刷新页面重试" : "请先完成人机验证");
+        errorEl.textContent = "请输入管理员密码";
         return;
       }
       btn.disabled = true;
       btn.textContent = "验证中...";
       _sha256(ADMIN_SALT + password).then(function(hash) {
-        JITApi.adminLogin(hash, tsToken).then(function(ok) {
+        JITApi.adminLogin(hash).then(function(ok) {
           if (ok) {
             _isLoggedIn = true;
             localStorage.removeItem(_attemptsKey);
             localStorage.removeItem(_lockoutKey);
-            document.getElementById("loginOverlay").style.opacity = "0";
-            document.getElementById("loginOverlay").style.visibility = "hidden";
+            document.getElementById("adminPassword").value = "";
+            document.getElementById("loginOverlay").style.display = "none";
+            document.getElementById("adminLayout").style.display = "flex";
             document.getElementById("adminUser").textContent = "管理员";
             loadIssues();
           } else {
-            _resetAdminTs();
             var attempts = parseInt(localStorage.getItem(_attemptsKey) || "0", 10) + 1;
             localStorage.setItem(_attemptsKey, String(attempts));
             var remain = MAX_ATTEMPTS - attempts;
@@ -1991,14 +2018,12 @@ var JITAdmin = (function() {
             document.getElementById("adminPassword").value = "";
           }
         }).catch(function() {
-          _resetAdminTs();
           errorEl.style.display = "block";
           errorEl.textContent = "验证失败，请重试";
           btn.disabled = false;
           btn.textContent = "登录";
         });
       }).catch(function() {
-        _resetAdminTs();
         errorEl.style.display = "block";
         errorEl.textContent = "验证失败，请重试";
         btn.disabled = false;
@@ -2012,6 +2037,8 @@ var JITAdmin = (function() {
 
     document.getElementById("filterStatus").addEventListener("change", renderTable);
     document.getElementById("btnRefreshReview").addEventListener("click", function() { loadIssues(true); });
+    var btnRefreshRegReview = document.getElementById("btnRefreshRegReview");
+    if (btnRefreshRegReview) btnRefreshRegReview.addEventListener("click", loadRegistrations);
 
     document.getElementById("btnReviewClose").addEventListener("click", function() {
       document.getElementById("reviewOverlay").classList.remove("active");

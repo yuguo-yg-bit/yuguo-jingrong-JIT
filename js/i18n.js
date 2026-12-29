@@ -1204,6 +1204,10 @@
   Object.assign(D, {
     "⚠️ 非内部人员请勿参与注册": ["⚠️ Registration is for internal personnel only","⚠️ 社内関係者以外の登録はご遠慮ください"],
     "非内部人员请勿参与注册": ["Registration is for internal personnel only","社内関係者以外の登録はご遠慮ください"],
+    "注册申请": ["Registration Request","登録申請"],
+    "无需邮箱验证，提交后等待管理员人工审核": ["No email verification needed. Submit and wait for manual admin review.","メール認証は不要です。送信後、管理者による手動審査をお待ちください。"],
+    "无需邮箱验证，填写信息提交注册申请，等待管理员人工审核": ["No email verification needed. Fill in the form to submit your request and wait for manual admin review.","メール認証は不要です。情報を入力して登録申請を送信し、管理者による手動審査をお待ちください。"],
+    "邮箱（用于联系与找回密码）": ["Email (for contact & password recovery)","メール（連絡・パスワード再設定用）"],
     "使用邮箱注册，提交后需管理员审核": ["Sign up with email; admin approval is required after submission","メールで登録してください。送信後、管理者の承認が必要です"],
     "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": ["Email verified. Your registration has been submitted. Please wait for admin approval before signing in.","メール認証が完了しました。登録申請を送信しました。管理者の承認後にログインできます。"],
     "邮箱验证通过，请等待管理员审核通过后登录": ["Email verified. Please wait for admin approval before signing in.","メール認証が完了しました。管理者の承認後にログインできます。"],
@@ -1219,6 +1223,10 @@
   var PL = {
     "⚠️ 非内部人员请勿参与注册": "⚠️ Rejestracja tylko dla personelu wewnętrznego",
     "非内部人员请勿参与注册": "Rejestracja tylko dla personelu wewnętrznego",
+    "注册申请": "Zgłoszenie rejestracji",
+    "无需邮箱验证，提交后等待管理员人工审核": "Bez weryfikacji e-mail. Wyślij zgłoszenie i poczekaj na ręczną weryfikację administratora.",
+    "无需邮箱验证，填写信息提交注册申请，等待管理员人工审核": "Bez weryfikacji e-mail. Wypełnij formularz, wyślij zgłoszenie i poczekaj na ręczną weryfikację administratora.",
+    "邮箱（用于联系与找回密码）": "E-mail (kontakt i odzyskiwanie hasła)",
     "使用邮箱注册，提交后需管理员审核": "Rejestracja e-mailem – po przesłaniu wymagana jest zgoda administratora",
     "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": "E-mail zweryfikowany. Rejestracja została przesłana. Poczekaj na zatwierdzenie przez administratora, zanim się zalogujesz.",
     "邮箱验证通过，请等待管理员审核通过后登录": "E-mail zweryfikowany. Poczekaj na zatwierdzenie przez administratora przed zalogowaniem.",
@@ -1410,6 +1418,10 @@
   var DA = {
     "⚠️ 非内部人员请勿参与注册": "⚠️ Registrering er kun for internt personale",
     "非内部人员请勿参与注册": "Registrering er kun for internt personale",
+    "注册申请": "Tilmeldingsanmodning",
+    "无需邮箱验证，提交后等待管理员人工审核": "Ingen e-mailbekræftelse nødvendig. Indsend og vent på manuel administratorgodkendelse.",
+    "无需邮箱验证，填写信息提交注册申请，等待管理员人工审核": "Ingen e-mailbekræftelse nødvendig. Udfyld formularen, indsend anmodningen og vent på manuel administratorgodkendelse.",
+    "邮箱（用于联系与找回密码）": "E-mail (kontakt og gendannelse af adgangskode)",
     "使用邮箱注册，提交后需管理员审核": "Tilmeld dig med e-mail – der kræves administratorgodkendelse efter indsendelse",
     "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录": "E-mail bekræftet. Din registrering er indsendt. Vent venligst på administratorens godkendelse, før du logger ind.",
     "邮箱验证通过，请等待管理员审核通过后登录": "E-mail bekræftet. Vent venligst på administratorens godkendelse, før du logger ind.",

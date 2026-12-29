@@ -366,7 +366,7 @@
 <!-- Cloudflare Turnstile：Execute 模式，需用户点击才触发验证 -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="js/site-gate.js?v=1.0.3" defer></script>
-<script src="js/i18n.js?v=1.4.0" defer></script>
+<script src="js/i18n.js?v=1.5.0" defer></script>
 </head>
 <body>
 <div class="bg-grid"></div>
@@ -432,7 +432,7 @@
 
       <div class="login-tabs">
         <button class="login-tab active" id="tabLogin">邮箱登录</button>
-        <button class="login-tab" id="tabEmailRegister">邮箱注册</button>
+        <button class="login-tab" id="tabEmailRegister">注册申请</button>
         <button class="login-tab" id="tabAdmin">管理员</button>
       </div>
 
@@ -470,7 +470,6 @@
               <label class="form-label">邮箱 <span class="required">*</span></label>
               <input type="email" class="form-input" id="resetPwdEmail" placeholder="请输入注册邮箱" autocapitalize="off">
             </div>
-            <div id="resetPwdTurnstile" style="display:flex;justify-content:center;margin:0 0 12px;"></div>
             <div class="form-error" id="resetPwdError" style="display:none;"></div>
             <button class="btn-submit" id="btnResetPwdSend" style="width:100%;">发送验证码</button>
           </div>
@@ -565,8 +564,9 @@
 
       <!-- 邮箱注册面板 -->
       <div class="login-panel" id="panelEmailRegister">
+        <div style="text-align:center;font-size:12px;color:var(--ice-blue);margin-bottom:12px;">无需邮箱验证，填写信息提交注册申请，等待管理员人工审核</div>
         <div class="form-group">
-          <label class="form-label">邮箱 <span class="required">*</span></label>
+          <label class="form-label">邮箱（用于联系与找回密码）<span class="required">*</span></label>
           <input type="email" class="form-input" id="emailRegEmail" placeholder="example@domain.com" autocapitalize="off">
         </div>
         <div class="form-group">
@@ -697,10 +697,16 @@ function _resetTurnstile(containerId) {
   if (!window.turnstile || _tsWidgets[containerId] === undefined) return;
   try { window.turnstile.reset(_tsWidgets[containerId]); } catch (e) {}
 }
+function _ensureTurnstile(containerId) {
+  if (_renderTurnstile(containerId)) return;
+  var tries = 0;
+  var timer = setInterval(function() {
+    tries++;
+    if (_renderTurnstile(containerId) || tries > 40) clearInterval(timer);
+  }, 250);
+}
 function _renderAllTurnstile() {
   _renderTurnstile("loginTurnstile");
-  _renderTurnstile("regTurnstile");
-  _renderTurnstile("resetPwdTurnstile");
   return true;
 }
 if (window.turnstile) {
@@ -766,8 +772,9 @@ if (window.turnstile) {
     document.getElementById("tabEmailRegister").classList.toggle("active", isEmail);
     document.getElementById("panelLogin").classList.toggle("active", isLogin);
     document.getElementById("panelEmailRegister").classList.toggle("active", isEmail);
-    document.getElementById("loginCardTitle").textContent = isEmail ? "邮箱注册" : "用户登录";
-    document.getElementById("loginCardSub").textContent = isEmail ? "使用邮箱注册，提交后需管理员审核" : "使用邮箱登录您的账户";
+    document.getElementById("loginCardTitle").textContent = isEmail ? "注册申请" : "用户登录";
+    document.getElementById("loginCardSub").textContent = isEmail ? "无需邮箱验证，提交后等待管理员人工审核" : "使用邮箱登录您的账户";
+    _ensureTurnstile(isEmail ? "regTurnstile" : "loginTurnstile");
     document.getElementById("loginError").style.display = "none";
     document.getElementById("loginError").style.color = "";
     var emailErr = document.getElementById("emailRegError");
@@ -952,10 +959,7 @@ if (window.turnstile) {
         resetForm.style.opacity = "1";
         resetForm.style.transform = "translateX(0)";
       }, 20);
-      // Turnstile 需要容器可见才能渲染，延迟渲染
-      setTimeout(function() {
-        _renderTurnstile("resetPwdTurnstile");
-      }, 50);
+      // 忘记密码不再需要人机验证，避免组件不可用导致无法发送验证码
     }, 400);
   }
 
@@ -1001,36 +1005,20 @@ if (window.turnstile) {
     errEl.style.display = "none";
     var btn = document.getElementById("btnResetPwdSend");
     btn.disabled = true; btn.textContent = "发送中...";
-    var tsToken = _turnstileToken("resetPwdTurnstile");
-    if (!tsToken && TURNSTILE_REQUIRED && _tsUsable("resetPwdTurnstile")) {
-      errEl.style.display = "block";
-      errEl.textContent = !window.turnstile
-        ? "安全组件加载失败，请刷新页面后重试"
-        : "请先完成人机验证";
-      btn.disabled = false; btn.textContent = "发送验证码";
-      _resetTurnstile("resetPwdTurnstile");
-      return;
-    }
-    JITApi.forgotPassword(email, tsToken).then(function(res) {
+    JITApi.forgotPassword(email).then(function(res) {
       if (res && res.ok) {
         document.getElementById("resetPwdEmailDisplay").textContent = "验证码已发送至: " + email;
         document.getElementById("resetPwdStep1").style.display = "none";
         document.getElementById("resetPwdStep2").style.display = "block";
         document.getElementById("resetPwdError2").style.display = "none";
-        if (!res.mailSent && res.code) {
-          _showToast("验证码: " + res.code + " | 请手动发送邮件到 yuguoemail@yuconemail.cc.cd");
-        }
+        _showToast("重置验证码已发送到您的邮箱", "success");
       } else {
         errEl.style.display = "block";
         errEl.textContent = (res && res.error) || "发送失败，请检查邮箱是否正确";
-        if (res && res.turnstileFailed) {
-          _resetTurnstile("resetPwdTurnstile");
-        }
       }
     }).catch(function(err) {
       errEl.style.display = "block";
       errEl.textContent = "网络错误: " + err.message;
-      _resetTurnstile("resetPwdTurnstile");
     }).finally(function() {
       btn.disabled = false; btn.textContent = "发送验证码";
     });
