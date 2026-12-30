@@ -1151,7 +1151,7 @@ if (window.turnstile) {
         errEl.style.display = "block"; errEl.textContent = res.error || "发送失败";
       }
     }).catch(function(err) {
-      errEl.style.display = "block"; errEl.textContent = "网络错误: " + err.message;
+      errEl.style.display = "block"; errEl.textContent = "网络错误或邮件服务超时，请稍后重试";
     }).finally(function() {
       btn.disabled = false; btn.textContent = "发送验证码";
     });
@@ -1165,7 +1165,7 @@ if (window.turnstile) {
       if (res && res.verified) { _finishBind(); }
       else { _showToast("暂未收到验证邮件，请确认已发送后再刷新", "warning"); }
     }).catch(function(err) {
-      _showToast("网络错误: " + (err.message || ""), "error");
+      _showToast("网络错误或邮件服务超时，请稍后重试", "error");
     }).finally(function() {
       btn.disabled = false; btn.textContent = "刷新验证状态";
     });
@@ -1187,7 +1187,7 @@ if (window.turnstile) {
         errEl.style.display = "block"; errEl.textContent = res.error || "验证码错误";
       }
     }).catch(function(err) {
-      errEl.style.display = "block"; errEl.textContent = "网络错误: " + err.message;
+      errEl.style.display = "block"; errEl.textContent = "网络错误或邮件服务超时，请稍后重试";
     }).finally(function() {
       btn.disabled = false; btn.textContent = "确认绑定";
     });
@@ -1207,7 +1207,7 @@ if (window.turnstile) {
         _showToast(res.error || "发送失败", "error");
       }
     }).catch(function(err) {
-      _showToast("网络错误: " + (err.message || ""), "error");
+      _showToast("网络错误或邮件服务超时，请稍后重试", "error");
     }).finally(function() {
       btn.style.pointerEvents = "";
       btn.style.opacity = "";
