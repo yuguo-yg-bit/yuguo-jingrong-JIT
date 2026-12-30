@@ -87,9 +87,11 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
 
   <div class="acc-card">
     <h2 class="acc-danger-title">注销账号</h2>
-    <p>注销前需完成：验证密码 → 验证邮箱（无法接收验证码可提交人工审核）→ 确认没有审核中的凭证 → 输入确认文字 → 10 秒倒计时（可随时取消）。</p>
+    <div class="acc-btn-row">
+      <button class="acc-btn danger" id="btnDelEnterFlow">开始注销！</button>
+    </div>
 
-    <div id="delStep1">
+    <div id="delStep1" style="display:none;">
       <div class="acc-step" style="border-top:none;padding-top:0;margin-top:0;">
         <b style="font-size:14px;">① 验证密码</b>
         <input type="password" class="acc-input" id="delPassword" placeholder="请输入当前账号密码" autocomplete="current-password" style="margin-top:10px;">
@@ -303,6 +305,15 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
       if (n === 3) $("delStep3").style.display = "block";
       if (n === 4) $("delStep4").style.display = "block";
     }
+
+    // 点击「开始注销！」进入注销流程（初始不展示任何步骤）
+    $("btnDelEnterFlow").addEventListener("click", function() {
+      this.style.display = "none";
+      $("delStep1").style.display = "block";
+      setMsg("delErr1", "", "");
+      $("delPassword").value = "";
+      $("delPassword").focus();
+    });
 
     $("btnDelNext1").addEventListener("click", function() {
       var pwd = $("delPassword").value;
