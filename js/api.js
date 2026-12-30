@@ -53,7 +53,7 @@ var JITApi = (function() {
   // sign = HMAC-SHA256(token, action + "\n" + token + "\n" + userHash + "\n" + payloadHash)
   var _actionState = { token: "", userHash: "", exp: 0, sid: "", pending: null, pendingSid: "" };
   var _PUBLIC_ENDPOINTS = [
-    "/login", "/oauth/email/apply",
+    "/login", "/oauth/email/apply", "/oauth/email/apply-send-code",
     "/oauth/email/forgot-password", "/oauth/email/reset-password",
     "/health", "/geo"
   ];
@@ -2034,14 +2034,21 @@ var JITApi = (function() {
     migrateLocalToTurso: _migrateLocalToTurso,
     hasMigratedToTurso: _hasMigratedToTurso,
     // ===== 人工审核注册申请（替代旧邮箱验证码/转发降级注册） =====
-    applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
+    sendEmailRegisterCode: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
       return _hashPw(password, username).then(function(pwHash) {
-        return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
+        return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply-send-code", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email: email, username: username, password: password, passwordHash: "sha256$" + pwHash, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", turnstileToken: turnstileToken || "" })
         }).then(function(r) { return r.json(); });
       });
+    },
+    applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, code) {
+      return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, username: username, code: code || "", turnstileToken: turnstileToken || "" })
+      }).then(function(r) { return r.json(); });
     },
     bindEmail: function(username, email) {
       // 绑定邮箱必须走动作签名；服务端以 token 身份为准，不采信传入的用户名

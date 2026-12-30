@@ -366,7 +366,7 @@
 <!-- Cloudflare Turnstile：Execute 模式，需用户点击才触发验证 -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <script src="js/site-gate.js?v=1.0.3" defer></script>
-<script src="js/i18n.js?v=1.5.0" defer></script>
+<script src="js/i18n.js?v=1.5.1" defer></script>
 </head>
 <body>
 <div class="bg-grid"></div>
@@ -564,9 +564,9 @@
 
       <!-- 邮箱注册面板 -->
       <div class="login-panel" id="panelEmailRegister">
-        <div style="text-align:center;font-size:12px;color:var(--ice-blue);margin-bottom:12px;">无需邮箱验证，填写信息提交注册申请，等待管理员人工审核</div>
+        <div style="text-align:center;font-size:12px;color:var(--ice-blue);margin-bottom:12px;">注册必须验证邮箱，验证通过后提交人工审核</div>
         <div class="form-group">
-          <label class="form-label">邮箱（用于联系与找回密码）<span class="required">*</span></label>
+          <label class="form-label">邮箱 <span class="required">*</span></label>
           <input type="email" class="form-input" id="emailRegEmail" placeholder="example@domain.com" autocapitalize="off">
         </div>
         <div class="form-group">
@@ -608,8 +608,16 @@
         <div class="form-error" id="emailRegError" style="display:none;"></div>
 
         <div id="regTurnstile" style="display:flex;justify-content:center;margin:4px 0 12px;"></div>
-        <button class="btn-submit" id="btnEmailRegister" style="width:100%;margin-top:12px;">提交注册申请</button>
-        <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;">提交后需等待管理员审核通过方可登录</div>
+        <button class="btn-submit" id="btnEmailRegister" style="width:100%;margin-top:12px;">发送邮箱验证码</button>
+        <div id="regCodeBox" style="display:none;margin-top:14px;padding:14px;border-radius:12px;background:rgba(0,200,100,0.08);border:1px solid var(--success);">
+          <div style="font-size:13px;color:var(--success);text-align:center;margin-bottom:10px;">验证码已发送至 <span id="regCodeEmail"></span></div>
+          <input type="text" class="form-input" id="regEmailCode" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off" style="width:200px;margin:0 auto;display:block;text-align:center;font-size:24px;letter-spacing:8px;font-family:monospace;">
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn-submit" id="btnVerifyRegCode" style="flex:1;background:var(--success);">验证邮箱并提交申请</button>
+            <button class="btn-submit" id="btnResendRegCode" style="flex:1;background:var(--ice-blue);">重新发送</button>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;">验证邮箱后提交注册申请，需等待管理员审核通过方可登录</div>
       </div>
     </div>
     <!-- 邮箱绑定弹窗（老用户无邮箱时强制弹出） -->
@@ -653,7 +661,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.4" defer></script>
+<script src="js/api.js?v=3.7.5" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -1496,8 +1504,9 @@ if (window.turnstile) {
     });
   })();
 
-  // 邮箱注册提交按钮：直接提交人工审核注册申请（原邮箱验证码/转发降级验证已关闭）
-  document.getElementById("btnEmailRegister").addEventListener("click", function() {
+  // 邮箱注册：强制邮箱验证（Mailtrap），验证通过后提交人工审核申请
+  function _regValidateAndGet() {
+    var errorEl = document.getElementById("emailRegError");
     var email = document.getElementById("emailRegEmail").value.trim();
     var username = document.getElementById("emailRegUsername").value.trim();
     var password = document.getElementById("emailRegPassword").value;
@@ -1508,14 +1517,12 @@ if (window.turnstile) {
     var province = document.getElementById("emailRegProvince").value;
     var city = document.getElementById("emailRegCity").value;
     var referrer = document.getElementById("emailRegReferrer").value.trim();
-    var errorEl = document.getElementById("emailRegError");
 
-    if (!email) { errorEl.style.display = "block"; errorEl.textContent = "请输入邮箱"; return; }
-    var emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRe.test(email)) { errorEl.style.display = "block"; errorEl.textContent = "邮箱格式不正确"; return; }
-    if (!username || username.length < 2) { errorEl.style.display = "block"; errorEl.textContent = "用户名至少需要2个字符"; return; }
-    if (!password || !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) { errorEl.style.display = "block"; errorEl.textContent = "密码至少 8 位，且需包含字母和数字"; return; }
-    if (password !== password2) { errorEl.style.display = "block"; errorEl.textContent = "两次密码输入不一致"; return; }
+    if (!email) { errorEl.style.display = "block"; errorEl.textContent = "请输入邮箱"; return null; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errorEl.style.display = "block"; errorEl.textContent = "邮箱格式不正确"; return null; }
+    if (!username || username.length < 2) { errorEl.style.display = "block"; errorEl.textContent = "用户名至少需要2个字符"; return null; }
+    if (!password || !/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) { errorEl.style.display = "block"; errorEl.textContent = "密码至少 8 位，且需包含字母和数字"; return null; }
+    if (password !== password2) { errorEl.style.display = "block"; errorEl.textContent = "两次密码输入不一致"; return null; }
 
     var tsToken = _turnstileToken("regTurnstile");
     if (!tsToken && TURNSTILE_REQUIRED && _tsUsable("regTurnstile")) {
@@ -1524,40 +1531,77 @@ if (window.turnstile) {
       errorEl.textContent = !window.turnstile
         ? "人机验证组件加载失败，请刷新页面或更换网络后重试"
         : (tsErr ? "人机验证加载失败（错误码 " + tsErr + "），请刷新页面重试" : "请先完成人机验证");
-      return;
+      return null;
     }
-
     errorEl.style.display = "none";
-    var btn = document.getElementById("btnEmailRegister");
-    btn.disabled = true;
-    btn.textContent = "提交中...";
+    return { email: email, username: username, password: password, fullName: fullName, birthdate: birthdate, country: country, province: province, city: city, referrer: referrer, tsToken: tsToken, errorEl: errorEl };
+  }
 
-    JITApi.applyRegistration(email, username, password, fullName, birthdate, country, province, city, referrer, tsToken).then(function(res) {
-      if (res.error) {
+  function _regSendCode() {
+    var d = _regValidateAndGet();
+    if (!d) return;
+    var btn = document.getElementById("btnEmailRegister");
+    var codeBtn = document.getElementById("btnResendRegCode");
+    btn.disabled = true; codeBtn.disabled = true;
+    btn.textContent = "发送中...";
+    JITApi.sendEmailRegisterCode(d.email, d.username, d.password, d.fullName, d.birthdate, d.country, d.province, d.city, d.referrer, d.tsToken).then(function(res) {
+      if (res && res.error) {
+        d.errorEl.style.display = "block";
+        d.errorEl.textContent = res.error;
+        return;
+      }
+      var sentEmail = (res && res.email) || d.email;
+      document.getElementById("regCodeEmail").textContent = sentEmail;
+      document.getElementById("regCodeBox").style.display = "block";
+      document.getElementById("regEmailCode").value = "";
+      document.getElementById("regEmailCode").focus();
+      _showToast("验证码已发送到 " + sentEmail, "success");
+    }).catch(function(err) {
+      d.errorEl.style.display = "block";
+      d.errorEl.textContent = "发送失败: " + _mailErrText(err);
+    }).finally(function() {
+      _resetTurnstile("regTurnstile");
+      btn.disabled = false; codeBtn.disabled = false;
+      btn.textContent = "发送邮箱验证码";
+    });
+  }
+
+  document.getElementById("btnEmailRegister").addEventListener("click", _regSendCode);
+  document.getElementById("btnResendRegCode").addEventListener("click", _regSendCode);
+
+  document.getElementById("btnVerifyRegCode").addEventListener("click", function() {
+    var errorEl = document.getElementById("emailRegError");
+    var email = document.getElementById("emailRegEmail").value.trim();
+    var code = document.getElementById("regEmailCode").value.trim();
+    if (!/^\d{6}$/.test(code)) { errorEl.style.display = "block"; errorEl.textContent = "请输入 6 位数字验证码"; return; }
+    errorEl.style.display = "none";
+    var btn = document.getElementById("btnVerifyRegCode");
+    btn.disabled = true; btn.textContent = "验证中...";
+    JITApi.applyRegistration(email, "", "", "", "", "", "", "", "", "", code).then(function(res) {
+      if (res && res.error) {
         errorEl.style.display = "block";
         errorEl.textContent = res.error;
         return;
       }
       document.getElementById("emailRegPassword").value = "";
       document.getElementById("emailRegPassword2").value = "";
-      var uname = res.username || username;
+      document.getElementById("regCodeBox").style.display = "none";
+      var uname = (res && res.username) || document.getElementById("emailRegUsername").value.trim();
       var loginUserEl = document.getElementById("loginUsername");
       if (loginUserEl && uname) loginUserEl.value = uname;
-      _showToast("注册申请已提交，请等待管理员审核通过后登录", "success");
+      _showToast("邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录", "success");
       _switchTab("login");
       var loginErrEl = document.getElementById("loginError");
       if (loginErrEl) {
         loginErrEl.style.display = "block";
         loginErrEl.style.color = "var(--success)";
-        loginErrEl.textContent = "注册申请已提交，请等待管理员审核通过后登录";
+        loginErrEl.textContent = "邮箱验证通过，注册申请已提交，请等待管理员审核通过后登录";
       }
     }).catch(function(err) {
       errorEl.style.display = "block";
-      errorEl.textContent = "注册失败: " + (err.message || "网络错误");
+      errorEl.textContent = "提交失败: " + _mailErrText(err);
     }).finally(function() {
-      _resetTurnstile("regTurnstile");
-      btn.disabled = false;
-      btn.textContent = "提交注册申请";
+      btn.disabled = false; btn.textContent = "验证邮箱并提交申请";
     });
   });
 
