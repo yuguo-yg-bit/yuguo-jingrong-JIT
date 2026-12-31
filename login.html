@@ -1069,6 +1069,11 @@ if (window.turnstile) {
       } else {
         errEl.style.display = "block";
         errEl.textContent = (res && res.error) || "重置失败，请重试";
+        if (res && /验证码/.test(String(res.error || ""))) {
+          var rcEl = document.getElementById("resetPwdCode");
+          rcEl.value = "";
+          rcEl.focus();
+        }
       }
     }).catch(function(err) {
       errEl.style.display = "block";
@@ -1581,6 +1586,12 @@ if (window.turnstile) {
       if (res && res.error) {
         errorEl.style.display = "block";
         errorEl.textContent = res.error;
+        // 验证码错误/过期只需重新输入，保留表单与验证码输入区，不要求从头重来
+        if (/验证码/.test(String(res.error))) {
+          var codeInputEl = document.getElementById("regEmailCode");
+          codeInputEl.value = "";
+          codeInputEl.focus();
+        }
         return;
       }
       document.getElementById("emailRegPassword").value = "";

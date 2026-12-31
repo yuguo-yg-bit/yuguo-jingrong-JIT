@@ -87,72 +87,9 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
 
   <div class="acc-card">
     <h2 class="acc-danger-title">注销账号</h2>
+    <p>注销为不可逆操作。点击下方按钮进入注销专用页面，阅读警示并逐项确认后才能继续。</p>
     <div class="acc-btn-row">
-      <button class="acc-btn danger" id="btnDelEnterFlow">开始注销！</button>
-    </div>
-
-    <div id="delStep1" style="display:none;">
-      <div class="acc-step" style="border-top:none;padding-top:0;margin-top:0;">
-        <b style="font-size:14px;">① 验证密码</b>
-        <input type="password" class="acc-input" id="delPassword" placeholder="请输入当前账号密码" autocomplete="current-password" style="margin-top:10px;">
-        <div class="acc-btn-row">
-          <button class="acc-btn danger" id="btnDelNext1">下一步</button>
-        </div>
-        <div class="acc-msg" id="delErr1"></div>
-      </div>
-    </div>
-
-    <div id="delStep2" style="display:none;">
-      <div class="acc-step">
-        <b style="font-size:14px;">② 验证邮箱</b>
-        <p style="margin-top:8px;">验证码将发送到已绑定邮箱：<span id="delEmailDisplay" style="color:#e0e6f0;">—</span></p>
-        <div class="acc-btn-row">
-          <button class="acc-btn" id="btnDelSendCode">发送验证码</button>
-          <button class="acc-btn warn" id="btnDelManual">无法接收验证码？提交人工审核</button>
-        </div>
-        <div id="delCodeBox" style="display:none;margin-top:10px;">
-          <input type="text" class="acc-input" id="delCodeInput" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off">
-          <div class="acc-btn-row">
-            <button class="acc-btn" id="btnDelVerifyCode">验证邮箱</button>
-          </div>
-        </div>
-        <div class="acc-msg" id="delStep2Msg"></div>
-      </div>
-    </div>
-
-    <div id="delStep3" style="display:none;">
-      <div class="acc-step">
-        <b style="font-size:14px;">③ 确认凭证状态</b>
-        <div class="acc-msg" id="delVoucherMsg" style="display:block;"></div>
-        <div class="acc-btn-row" style="margin-top:10px;">
-          <button class="acc-btn" id="btnDelToConfirm" disabled>下一步</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="delStep4" style="display:none;">
-      <div class="acc-step">
-        <b style="font-size:14px;">④ 确认注销</b>
-        <p style="margin-top:8px;">请输入确认文字：<b style="color:#f85149;">我已经确认注销</b></p>
-        <input type="text" class="acc-input" id="delConfirmInput" placeholder="请输入：我已经确认注销" autocomplete="off">
-        <div class="acc-btn-row">
-          <button class="acc-btn danger" id="btnDelStart" disabled>开始注销</button>
-          <button class="acc-btn ghost" id="btnDelBackToStep2">返回上一步</button>
-        </div>
-        <div class="acc-msg" id="delErr4"></div>
-      </div>
-    </div>
-
-    <div id="delCountdown" class="acc-countdown" style="display:none;">
-      <div style="font-size:13px;color:#e0e6f0;margin-bottom:6px;">注销将在以下时间后开始，随时可以取消</div>
-      <div class="acc-countdown-num" id="delCountdownNum">10</div>
-      <div class="acc-btn-row" style="justify-content:center;margin-top:10px;">
-        <button class="acc-btn ghost" id="btnDelCancel">取消注销</button>
-      </div>
-    </div>
-
-    <div id="delDone" style="display:none;">
-      <div class="acc-msg ok" id="delDoneMsg"></div>
+      <a class="acc-btn danger" href="account-delete.html" id="btnDelEnterFlow" style="text-decoration:none;display:inline-block;">进入注销页面</a>
     </div>
   </div>
 </div>
@@ -161,12 +98,6 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
 (function() {
   var _currentUser = "";
   var _currentEmail = "";
-  var _passwordHash = "";
-  var _delCode = "";
-  var _delManual = false;
-  var _countdownTimer = null;
-  var _countdownLeft = 10;
-  var _confirmText = "我已经确认注销";
 
   function $(id) { return document.getElementById(id); }
   function toast(msg, ok) {
@@ -273,6 +204,8 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
           toast("邮箱换绑成功", true);
         } else {
           setMsg("changeEmailMsg", (res && res.error) || "验证码错误或已过期", "error");
+          $("changeEmailCodeInput").value = "";
+          $("changeEmailCodeInput").focus();
         }
       }).catch(function(e) {
         setMsg("changeEmailMsg", errMsg(e), "error");
@@ -294,188 +227,6 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
       }).finally(function() { btn.disabled = false; });
     });
 
-    // ===== 注销账号 =====
-    function resetCountdown() {
-      if (_countdownTimer) { clearInterval(_countdownTimer); _countdownTimer = null; }
-      $("delCountdown").style.display = "none";
-    }
-    function showDeleteStep(n) {
-      ["delStep2", "delStep3", "delStep4"].forEach(function(id) { $(id).style.display = "none"; });
-      if (n === 2) $("delStep2").style.display = "block";
-      if (n === 3) $("delStep3").style.display = "block";
-      if (n === 4) $("delStep4").style.display = "block";
-    }
-
-    // 点击「开始注销！」进入注销流程（初始不展示任何步骤）
-    $("btnDelEnterFlow").addEventListener("click", function() {
-      this.style.display = "none";
-      $("delStep1").style.display = "block";
-      setMsg("delErr1", "", "");
-      $("delPassword").value = "";
-      $("delPassword").focus();
-    });
-
-    $("btnDelNext1").addEventListener("click", function() {
-      var pwd = $("delPassword").value;
-      if (!pwd) { setMsg("delErr1", "请输入当前账号密码", "error"); return; }
-      setMsg("delErr1", "", "");
-      var btn = $("btnDelNext1");
-      btn.disabled = true;
-      JITApi.hashAccountPassword(pwd).then(function(hash) {
-        return JITApi.verifyDeletePassword(hash).then(function(res) {
-          _passwordHash = hash;
-          $("delPassword").value = "";
-          _currentEmail = (res && res.email) || _currentEmail || "";
-          $("delEmailDisplay").textContent = _currentEmail || "未绑定邮箱";
-          showDeleteStep(2);
-          setMsg("delStep2Msg", _currentEmail ? "请选择发送邮箱验证码，或无法接收验证码时提交人工审核" : "当前账号未绑定邮箱，请提交人工审核", "warn");
-        });
-      }).catch(function(e) {
-        setMsg("delErr1", errMsg(e), "error");
-      }).finally(function() { btn.disabled = false; });
-    });
-
-    function sendDeleteCode() {
-      var btn = $("btnDelSendCode");
-      btn.disabled = true;
-      setMsg("delStep2Msg", "正在发送验证码...", "warn");
-      JITApi.sendDeleteCode(_passwordHash).then(function(res) {
-        if (res && res.codeSent) {
-          $("delCodeBox").style.display = "block";
-          setMsg("delStep2Msg", "验证码已发送到 " + (res.email || _currentEmail) + "，请在 30 分钟内完成验证", "ok");
-        } else {
-          $("delCodeBox").style.display = "none";
-          setMsg("delStep2Msg", (res && res.message) || "无法发送验证码，请点击「无法接收验证码？提交人工审核」", "warn");
-        }
-      }).catch(function(e) {
-        setMsg("delStep2Msg", errMsg(e), "error");
-      }).finally(function() { btn.disabled = false; });
-    }
-    $("btnDelSendCode").addEventListener("click", sendDeleteCode);
-
-    function afterEmailStep(manual) {
-      $("delStep2Msg").style.display = "none";
-      showDeleteStep(3);
-      $("delVoucherMsg").textContent = "正在检查审核中的凭证...";
-      $("delVoucherMsg").className = "acc-msg warn";
-      $("delVoucherMsg").style.display = "block";
-      $("btnDelToConfirm").disabled = true;
-      JITApi.precheckDelete(_passwordHash).then(function(res) {
-        var count = (res && typeof res.pendingVouchers === "number") ? res.pendingVouchers : 0;
-        if (count > 0) {
-          $("delVoucherMsg").textContent = "您还有 " + count + " 条审核中的凭证，暂不能注销。请等待凭证审核完成后再试。";
-          $("delVoucherMsg").className = "acc-msg error";
-          $("delVoucherMsg").style.display = "block";
-          $("btnDelToConfirm").disabled = true;
-        } else {
-          $("delVoucherMsg").textContent = "已确认：没有审核中的凭证，可以继续注销。" + (manual ? "（当前选择：人工审核）" : "");
-          $("delVoucherMsg").className = "acc-msg ok";
-          $("delVoucherMsg").style.display = "block";
-          $("btnDelToConfirm").disabled = false;
-        }
-      }).catch(function(e) {
-        $("delVoucherMsg").textContent = errMsg(e);
-        $("delVoucherMsg").className = "acc-msg error";
-        $("delVoucherMsg").style.display = "block";
-      });
-    }
-
-    $("btnDelVerifyCode").addEventListener("click", function() {
-      var code = $("delCodeInput").value.trim();
-      if (!/^\d{6}$/.test(code)) { setMsg("delStep2Msg", "请输入 6 位数字验证码", "error"); return; }
-      var btn = $("btnDelVerifyCode");
-      btn.disabled = true;
-      JITApi.verifyDeleteCode(_passwordHash, code).then(function(res) {
-        if (res && res.verified) {
-          _delCode = code;
-          _delManual = false;
-          $("delCodeBox").style.display = "none";
-          $("delCodeInput").value = "";
-          afterEmailStep(false);
-        } else {
-          setMsg("delStep2Msg", (res && res.error) || "验证码错误或已过期", "error");
-        }
-      }).catch(function(e) {
-        setMsg("delStep2Msg", errMsg(e), "error");
-      }).finally(function() { btn.disabled = false; });
-    });
-
-    $("btnDelManual").addEventListener("click", function() {
-      _delManual = true;
-      _delCode = "";
-      afterEmailStep(true);
-    });
-
-    $("btnDelToConfirm").addEventListener("click", function() {
-      showDeleteStep(4);
-      $("delConfirmInput").value = "";
-      $("btnDelStart").disabled = true;
-      setMsg("delErr4", "", "");
-    });
-
-    $("delConfirmInput").addEventListener("input", function() {
-      $("btnDelStart").disabled = this.value.trim() !== _confirmText;
-    });
-
-    $("btnDelBackToStep2").addEventListener("click", function() {
-      showDeleteStep(2);
-    });
-
-    $("btnDelStart").addEventListener("click", function() {
-      var text = $("delConfirmInput").value.trim();
-      if (text !== _confirmText) {
-        setMsg("delErr4", "请输入正确的确认文字：" + _confirmText, "error");
-        return;
-      }
-      setMsg("delErr4", "", "");
-      $("delStep4").style.display = "none";
-      $("delStep3").style.display = "none";
-      $("delStep2").style.display = "none";
-      $("delCountdown").style.display = "block";
-      _countdownLeft = 10;
-      $("delCountdownNum").textContent = String(_countdownLeft);
-      $("btnDelCancel").disabled = false;
-      resetCountdown();
-      $("delCountdown").style.display = "block";
-      _countdownTimer = setInterval(function() {
-        _countdownLeft--;
-        if (_countdownLeft > 0) {
-          $("delCountdownNum").textContent = String(_countdownLeft);
-          return;
-        }
-        clearInterval(_countdownTimer);
-        _countdownTimer = null;
-        $("delCountdownNum").textContent = "0";
-        $("btnDelCancel").disabled = true;
-        var p = _delManual
-          ? JITApi.submitDeleteReview(_passwordHash, _confirmText)
-          : JITApi.confirmDelete(_passwordHash, _delCode, _confirmText);
-        p.then(function(res) {
-          $("delCountdown").style.display = "none";
-          $("delDone").style.display = "block";
-          if (_delManual) {
-            $("delDoneMsg").textContent = (res && res.message) || "注销账号申请已提交人工审核，请等待管理员处理";
-            toast("已提交人工审核", true);
-          } else {
-            $("delDoneMsg").textContent = (res && res.message) || "账号已注销，正在返回登录页...";
-            toast("账号已注销", true);
-            setTimeout(clearSessionAndGoLogin, 1800);
-          }
-        }).catch(function(e) {
-          $("delCountdown").style.display = "none";
-          $("delDone").style.display = "none";
-          showDeleteStep(4);
-          setMsg("delErr4", errMsg(e), "error");
-        });
-      }, 1000);
-    });
-
-    $("btnDelCancel").addEventListener("click", function() {
-      resetCountdown();
-      $("delStep4").style.display = "block";
-      setMsg("delErr4", "已取消注销", "warn");
-      $("delCountdownNum").textContent = "10";
-    });
   }
 
   if (document.readyState === "loading") {
