@@ -4651,3 +4651,14 @@ body.theme-galaxy .modal-container { border-color: rgba(156,39,176,0.25); }
   font-size: 13px; cursor: pointer; white-space: nowrap; transition: all 0.15s;
 }
 .feed-comment-submit:hover { background: rgba(66,165,245,0.25); }
+
+/* ===== Twemoji 表情图（assets/twemoji/svg）===== */
+img.emoji {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.06em 0 0.08em;
+  vertical-align: -0.12em;
+  display: inline-block;
+  object-fit: contain;
+}
+button img.emoji, a img.emoji, .btn img.emoji { vertical-align: -0.15em; }

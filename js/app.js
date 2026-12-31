@@ -3237,7 +3237,7 @@ var JITApp = (function() {
     if (hasError) return;
 
     var btn = document.getElementById("btnSubmitVoucher");
-    var originalText = btn.textContent;
+    var originalHtml = btn.innerHTML;
     btn.disabled = true;
     btn.classList.add("btn-loading");
     btn.textContent = _editingVoucher ? "保存中..." : "提交中...";
@@ -3296,7 +3296,7 @@ var JITApp = (function() {
         }).finally(function() {
           btn.disabled = false;
           btn.classList.remove("btn-loading");
-          btn.textContent = originalText;
+          btn.innerHTML = originalHtml;
         });
       } else {
         voucherData.shopPhoto = _editingVoucher.shopPhoto || "";
@@ -3312,7 +3312,7 @@ var JITApp = (function() {
         }).finally(function() {
           btn.disabled = false;
           btn.classList.remove("btn-loading");
-          btn.textContent = originalText;
+          btn.innerHTML = originalHtml;
         });
       }
     } else {
@@ -3368,7 +3368,7 @@ var JITApp = (function() {
     }).finally(function() {
       btn.disabled = false;
       btn.classList.remove("btn-loading");
-      btn.textContent = originalText;
+      btn.innerHTML = originalHtml;
     });
     }
   };
@@ -3451,7 +3451,7 @@ var JITApp = (function() {
     if (hasError) return;
 
     var btn = document.getElementById("btnSubmitOnlineVoucher");
-    var originalText = btn.textContent;
+    var originalHtml = btn.innerHTML;
     btn.disabled = true;
     btn.classList.add("btn-loading");
     btn.textContent = "提交中...";
@@ -3526,7 +3526,7 @@ var JITApp = (function() {
     }).finally(function() {
       btn.disabled = false;
       btn.classList.remove("btn-loading");
-      btn.textContent = originalText;
+      btn.innerHTML = originalHtml;
     });
   };
 
@@ -3680,7 +3680,7 @@ var JITApp = (function() {
     if (hasError) return;
 
     var btn = document.getElementById("btnSubmitElectricVoucher");
-    var originalText = btn.textContent;
+    var originalHtml = btn.innerHTML;
     btn.disabled = true; btn.classList.add("btn-loading"); btn.textContent = "提交中...";
 
     var voucherData = {
@@ -3742,7 +3742,7 @@ var JITApp = (function() {
       console.error("提交电器补贴凭证失败:", err);
       _showToast("提交失败: " + err.message, "error");
     }).finally(function() {
-      btn.disabled = false; btn.classList.remove("btn-loading"); btn.textContent = originalText;
+      btn.disabled = false; btn.classList.remove("btn-loading"); btn.innerHTML = originalHtml;
     });
   };
 

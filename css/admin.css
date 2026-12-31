@@ -1226,3 +1226,14 @@ body {
     font-size: 13px;
   }
 }
+
+/* ===== Twemoji 表情图（assets/twemoji/svg）===== */
+img.emoji {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.06em 0 0.08em;
+  vertical-align: -0.12em;
+  display: inline-block;
+  object-fit: contain;
+}
+button img.emoji, a img.emoji, .btn img.emoji { vertical-align: -0.15em; }
