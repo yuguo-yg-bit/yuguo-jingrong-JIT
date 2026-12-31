@@ -1,0 +1,10 @@
+/* Twemoji 表情图（本地素材 assets/twemoji/svg）*/
+img.emoji {
+  width: 0.9em;
+  height: 0.9em;
+  margin: 0 0.04em 0 0.06em;
+  vertical-align: -0.1em;
+  display: inline-block;
+  object-fit: contain;
+}
+button img.emoji, a img.emoji, .btn img.emoji { vertical-align: -0.12em; }
