@@ -2077,8 +2077,12 @@ var JITApi = (function() {
     walletAdminDocs: function() {
       return _tursoCall("/wallet/admin/docs/list", {});
     },
-    walletAdminDocSave: function(docNo, docPassword, holderName) {
-      return _tursoCall("/wallet/admin/docs/save", { docNo: docNo, docPassword: docPassword || "", holderName: holderName == null ? "" : holderName });
+    walletAdminDocSave: function(docNo, docPassword, holderName, presetAmount) {
+      var payload = { docNo: docNo, docPassword: docPassword || "", holderName: holderName == null ? "" : holderName };
+      if (presetAmount !== undefined && presetAmount !== null && String(presetAmount).trim() !== "") {
+        payload.presetAmount = Number(presetAmount);
+      }
+      return _tursoCall("/wallet/admin/docs/save", payload);
     },
     walletAdminDocDelete: function(docNo) {
       return _tursoCall("/wallet/admin/docs/delete", { docNo: docNo });

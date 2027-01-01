@@ -2035,15 +2035,17 @@ var JITAdmin = (function() {
     var tbody = document.getElementById("walletDocList");
     if (!tbody) return;
     if (!docs || !docs.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">尚未登记玉国个人身份证明文件</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">尚未登记玉国个人身份证明文件</td></tr>';
       return;
     }
     var html = "";
     docs.forEach(function(d) {
       var bound = !!d.boundUserId;
+      var preset = Number(d.preset) || 0;
       html += '<tr>';
       html += '<td style="font-weight:600;">' + _escapeHtml(d.docNo) + '</td>';
       html += '<td>' + _escapeHtml(d.holderName || "—") + '</td>';
+      html += '<td>' + (preset > 0 ? '<span style="color:#ffd54f;font-weight:600;">' + _fmtCoin(preset) + '</span>' : '<span style="color:#8b949e;">—</span>') + '</td>';
       html += '<td>' + (bound ? _escapeHtml(d.boundUserId) : '<span style="color:#8b949e;">未绑定</span>') + '</td>';
       html += '<td style="font-size:12px;color:#8b949e;">' + (bound ? _escapeHtml(_fmtTime(d.boundAt)) : "—") + '</td>';
       html += '<td>' + (bound ? '<span class="status-badge approved">已绑定</span>' : '<span class="status-badge pending">待绑定</span>') + '</td>';
@@ -2072,13 +2074,13 @@ var JITAdmin = (function() {
 
   var loadWalletDocs = function() {
     var tbody = document.getElementById("walletDocList");
-    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">' + (window._JIT_LOADING_HTML || "加载中...") + '</td></tr>';
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">' + (window._JIT_LOADING_HTML || "加载中...") + '</td></tr>';
     if (typeof JITApi === "undefined" || !JITApi.walletAdminDocs) return;
     JITApi.walletAdminDocs().then(function(res) {
       _walletDocsData = (res && res.docs) || [];
       _renderWalletDocs(_walletDocsData);
     }).catch(function(err) {
-      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">加载失败: ' + _escapeHtml(err.message || "") + '</td></tr>';
+      if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">加载失败: ' + _escapeHtml(err.message || "") + '</td></tr>';
     });
   };
 
@@ -2086,22 +2088,30 @@ var JITAdmin = (function() {
     var docNoEl = document.getElementById("walletDocNoInput");
     var pwEl = document.getElementById("walletDocPwInput");
     var holderEl = document.getElementById("walletDocHolderInput");
+    var presetEl = document.getElementById("walletDocPresetInput");
     if (!docNoEl || !pwEl || !holderEl) return;
     var docNo = (docNoEl.value || "").trim();
     var pw = pwEl.value || "";
     var holder = (holderEl.value || "").trim();
+    var presetRaw = presetEl ? (presetEl.value || "").trim() : "";
+    var presetVal = null;
+    if (presetRaw !== "") {
+      presetVal = Number(presetRaw);
+      if (!isFinite(presetVal) || presetVal < 0) { _showToast("预置玉币数量不正确"); return; }
+    }
     if (!docNo) { _showToast("请输入玉国个人身份证明文件号码"); return; }
     var exists = _walletDocsData.some(function(d) { return d.docNo === docNo; });
     if (!exists && pw.length < 4) { _showToast("新增文件时使用密码至少 4 位"); return; }
     if (exists && pw && pw.length < 4) { _showToast("使用密码至少 4 位"); return; }
-    if (exists && !pw && !holder) { _showToast("请填写使用密码或持有人姓名"); return; }
+    if (exists && !pw && !holder && presetVal === null) { _showToast("请填写使用密码、持有人姓名或预置玉币"); return; }
     var btn = document.getElementById("btnWalletDocSave");
     if (btn) btn.disabled = true;
-    JITApi.walletAdminDocSave(docNo, pw, holder).then(function(res) {
+    JITApi.walletAdminDocSave(docNo, pw, holder, presetVal).then(function(res) {
       _showToast(res && res.updated ? "已更新文件" : "已新增文件");
       docNoEl.value = "";
       pwEl.value = "";
       holderEl.value = "";
+      if (presetEl) presetEl.value = "";
       loadWalletDocs();
     }).catch(function(err) {
       _showToast("保存失败: " + (err.message || ""));

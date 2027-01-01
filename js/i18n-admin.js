@@ -183,7 +183,13 @@ window.JIT_I18N_EXTEND_D = {
   "如：活动赠送 / 违规扣除": ["e.g. event reward / violation deduction","例：イベント付与 / 違反控除"],
   "💳 玉币钱包": ["💳 Yuguo Coin Wallet","💳 玉幣ウォレット"],
   "💳 玉国虚拟个人钱包 · 余额管理": ["💳 Yuguo Virtual Personal Wallet · Balance","💳 玉国仮想パーソナルウォレット・残高管理"],
-  "🪪 玉国个人身份证明文件登记": ["🪪 Yuguo Personal ID Document Registry","🪪 玉国個人身分証明書登録"]
+  "🪪 玉国个人身份证明文件登记": ["🪪 Yuguo Personal ID Document Registry","🪪 玉国個人身分証明書登録"],
+  "预置玉币余额（选填）": ["Preset Yuguo Coin balance (optional)","プリセット玉幣残高（任意）"],
+  "预置玉币": ["Preset Coins","プリセット玉幣"],
+  "绑定后自动到账": ["Credited after binding","紐付け後に自動反映"],
+  "预置玉币数量不正确": ["Invalid preset amount","プリセット数量が正しくありません"],
+  "请填写使用密码、持有人姓名或预置玉币": ["Enter password, holder name or preset coins","パスワード・名義・プリセット玉幣のいずれかを入力してください"],
+  "该身份证明文件已绑定用户，请到「余额管理」调整余额": ["This ID document is already bound; adjust the balance in Balance Management","この証明書は既に紐付け済みです。「残高管理」で調整してください"]
 };
 if (window.JIT_I18N && window.JIT_I18N.extendD) {
   window.JIT_I18N.extendD(window.JIT_I18N_EXTEND_D);
