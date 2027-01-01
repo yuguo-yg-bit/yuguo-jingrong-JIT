@@ -378,9 +378,9 @@
 
   if (!_currentUser) { _requireLogin("请先登录后再进入农场"); return; }
 
-  var _sessionToken = localStorage.getItem("jit_session_token") || "";
+  // 会话由后端 HttpOnly Cookie 裁决，前端不再要求本地保存令牌
   var _sessionUser = localStorage.getItem("jit_session_user") || "";
-  if (!_sessionToken || (_sessionUser && _sessionUser !== _currentUser)) {
+  if (_sessionUser && _sessionUser !== _currentUser) {
     _requireLogin("登录状态已失效，请重新登录后进入农场");
     return;
   }

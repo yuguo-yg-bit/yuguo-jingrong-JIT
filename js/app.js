@@ -1,5 +1,5 @@
 var JITApp = (function() {
-  window._JIT_APP_VERSION = "3.6.2";
+  window._JIT_APP_VERSION = "3.6.6";
 
   var _notifyShell = function(name) {
     try { document.dispatchEvent(new CustomEvent(name)); } catch (e) {}
@@ -256,12 +256,12 @@ var JITApp = (function() {
     } catch (e) {}
 
     var savedUser = localStorage.getItem("jit_current_user");
-    // 会话 token 必须存在且属于当前账号，否则后续受保护接口会统一返回 403
-    // （典型场景：管理员页登录过、token 已过期、老版本未存 token）
+    // 会话由后端 HttpOnly Cookie 裁决，前端不再保存/要求长期令牌。
+    // 仅当旧版残留的请求头令牌属于其他账号时才清理，避免把已登录用户误判为未登录踢回登录页。
     try {
       var tok = localStorage.getItem("jit_session_token") || "";
       var tokUser = localStorage.getItem("jit_session_user") || "";
-      if (savedUser && (!tok || (tokUser && tokUser !== savedUser))) {
+      if (savedUser && tok && tokUser && tokUser !== savedUser) {
         localStorage.removeItem("jit_current_user");
         localStorage.removeItem("jit_session_token");
         localStorage.removeItem("jit_session_user");
@@ -815,15 +815,23 @@ var JITApp = (function() {
     var btnLogout = document.getElementById("btnLogout");
     if (btnLogout) {
       btnLogout.addEventListener("click", function() {
-        localStorage.removeItem("jit_current_user");
-        localStorage.removeItem("jit_session_token");
-        localStorage.removeItem("jit_session_user");
-        localStorage.removeItem("jit_session_role");
-        _currentUser = null;
-        _showToast("已退出登录", "");
-        setTimeout(function() {
-          location.reload();
-        }, 500);
+        var done = function() {
+          localStorage.removeItem("jit_current_user");
+          localStorage.removeItem("jit_session_token");
+          localStorage.removeItem("jit_session_user");
+          localStorage.removeItem("jit_session_role");
+          _currentUser = null;
+          _showToast("已退出登录", "");
+          setTimeout(function() {
+            location.replace("/login");
+          }, 500);
+        };
+        // 会话保存在后端 HttpOnly Cookie，退出必须通知后端清除
+        if (window.JITApi && JITApi.logout) {
+          JITApi.logout({ kind: "user" }).then(done, done);
+        } else {
+          done();
+        }
       });
     }
 

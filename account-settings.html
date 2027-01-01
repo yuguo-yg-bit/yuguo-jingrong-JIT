@@ -132,10 +132,9 @@ body { margin: 0; min-height: 100vh; background: linear-gradient(135deg, #0a0e27
   }
 
   function initPage() {
-    var token = "";
-    try { token = localStorage.getItem("jit_session_token") || ""; } catch (e) {}
-    if (!token) { window.location.replace("login.html"); return; }
+    // 会话由后端 HttpOnly Cookie 裁决，前端只检查本地用户名标记；无会话时接口会返回 401 再跳登录
     try { _currentUser = localStorage.getItem("jit_session_user") || localStorage.getItem("jit_current_user") || ""; } catch (e) {}
+    if (!_currentUser) { window.location.replace("login.html"); return; }
     $("accUsername").textContent = _currentUser || "—";
     if (!window.JITApi) { setTimeout(initPage, 80); return; }
     JITApi.accountInfo().then(function(res) {
