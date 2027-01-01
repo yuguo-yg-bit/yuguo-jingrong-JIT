@@ -1,9 +1,7 @@
 var JITAdmin = (function() {
-  // 管理后台使用独立的会话令牌，避免被同浏览器的普通账号登录覆盖
+  // 管理后台使用独立的会话 Cookie，避免被同浏览器的普通账号登录覆盖
   window.__JIT_ADMIN_SESSION__ = true;
-  // 管理员密码：SHA-256(盐 + 明文密码)
-  // 盐: yuguo-jr-salt-2024
-  var ADMIN_SALT = "yuguo-jr-salt-2024";
+  // 口令校验、哈希派生、会话签发全部在后端完成；前端不保存任何密码盐或令牌
   var MAX_ATTEMPTS = 5;
   var LOCKOUT_MINUTES = 15;
   var currentIssue = null;
@@ -21,15 +19,12 @@ var JITAdmin = (function() {
       return;
     }
     console.log("正在重置管理员密码...");
-    _sha256(ADMIN_SALT + newPassword).then(function(hash) {
-      console.log("Hash:", hash);
-      JITApi.updateUserPassword("admin", hash).then(function(r) {
-        console.log("✅ 管理员密码已重置为:", newPassword, r);
-        alert("管理员密码已重置为: " + newPassword);
-      }).catch(function(e) {
-        console.error("❌ 重置失败:", e);
-        alert("重置失败: " + e.message);
-      });
+    JITApi.updateUserPassword("admin", newPassword).then(function(r) {
+      console.log("✅ 管理员密码已重置为:", newPassword, r);
+      alert("管理员密码已重置为: " + newPassword);
+    }).catch(function(e) {
+      console.error("❌ 重置失败:", e);
+      alert("重置失败: " + e.message);
     });
   };
 
@@ -53,32 +48,6 @@ var JITAdmin = (function() {
     alert("已解除锁定！请刷新页面后登录");
   };
   console.log("🔧 管理工具已加载: clearAdminLockout() 解除锁定 | resetAdminPassword('新密码') 重置密码");
-
-  // SHA-256 哈希辅助函数（异步）
-  var _sha256 = function(text) {
-    if (window.crypto && window.crypto.subtle) {
-      var encoder = new TextEncoder();
-      return crypto.subtle.digest("SHA-256", encoder.encode(text)).then(function(buf) {
-        var hex = "";
-        var bytes = new Uint8Array(buf);
-        for (var i = 0; i < bytes.length; i++) {
-          hex += ("00" + bytes[i].toString(16)).slice(-2);
-        }
-        return hex;
-      });
-    } else {
-      // 回退：同步简单哈希（非安全场景，仅兼容极老浏览器）
-      return Promise.resolve(_sha256Fallback(text));
-    }
-  };
-  // 极老浏览器回退（简易非加密哈希，保证不报错）
-  var _sha256Fallback = function(text) {
-    var h = 0;
-    for (var i = 0; i < text.length; i++) {
-      h = ((h << 5) - h + text.charCodeAt(i)) | 0;
-    }
-    return "fallback_" + (h >>> 0).toString(16);
-  };
 
   var _showToast = function(msg) {
     var el = document.getElementById("adminToast");
@@ -2262,41 +2231,34 @@ var JITAdmin = (function() {
       }
       btn.disabled = true;
       btn.textContent = "验证中...";
-      _sha256(ADMIN_SALT + password).then(function(hash) {
-        JITApi.adminLogin(hash).then(function(ok) {
-          if (ok) {
-            _isLoggedIn = true;
-            localStorage.removeItem(_attemptsKey);
-            localStorage.removeItem(_lockoutKey);
-            document.getElementById("adminPassword").value = "";
-            document.getElementById("loginOverlay").style.display = "none";
-            document.getElementById("adminLayout").style.display = "flex";
-            document.getElementById("adminUser").textContent = "管理员";
-            loadIssues();
-          } else {
-            var attempts = parseInt(localStorage.getItem(_attemptsKey) || "0", 10) + 1;
-            localStorage.setItem(_attemptsKey, String(attempts));
-            var remain = MAX_ATTEMPTS - attempts;
-            document.getElementById("remainAttempts").textContent = Math.max(0, remain);
-            errorEl.style.display = "block";
-            errorEl.textContent = "密码错误！还剩 " + Math.max(0, remain) + " 次尝试";
-            if (remain <= 0) {
-              var lockoutTime = Date.now() + LOCKOUT_MINUTES * 60 * 1000;
-              localStorage.setItem(_lockoutKey, String(lockoutTime));
-              errorEl.textContent = "已锁定 " + LOCKOUT_MINUTES + " 分钟！";
-              document.getElementById("adminPassword").disabled = true;
-            } else {
-              btn.disabled = false;
-              btn.textContent = "登录";
-            }
-            document.getElementById("adminPassword").value = "";
-          }
-        }).catch(function() {
+      JITApi.adminLogin(password).then(function(ok) {
+        if (ok) {
+          _isLoggedIn = true;
+          localStorage.removeItem(_attemptsKey);
+          localStorage.removeItem(_lockoutKey);
+          document.getElementById("adminPassword").value = "";
+          document.getElementById("loginOverlay").style.display = "none";
+          document.getElementById("adminLayout").style.display = "flex";
+          document.getElementById("adminUser").textContent = "管理员";
+          loadIssues();
+        } else {
+          var attempts = parseInt(localStorage.getItem(_attemptsKey) || "0", 10) + 1;
+          localStorage.setItem(_attemptsKey, String(attempts));
+          var remain = MAX_ATTEMPTS - attempts;
+          document.getElementById("remainAttempts").textContent = Math.max(0, remain);
           errorEl.style.display = "block";
-          errorEl.textContent = "验证失败，请重试";
-          btn.disabled = false;
-          btn.textContent = "登录";
-        });
+          errorEl.textContent = "密码错误！还剩 " + Math.max(0, remain) + " 次尝试";
+          if (remain <= 0) {
+            var lockoutTime = Date.now() + LOCKOUT_MINUTES * 60 * 1000;
+            localStorage.setItem(_lockoutKey, String(lockoutTime));
+            errorEl.textContent = "已锁定 " + LOCKOUT_MINUTES + " 分钟！";
+            document.getElementById("adminPassword").disabled = true;
+          } else {
+            btn.disabled = false;
+            btn.textContent = "登录";
+          }
+          document.getElementById("adminPassword").value = "";
+        }
       }).catch(function() {
         errorEl.style.display = "block";
         errorEl.textContent = "验证失败，请重试";
@@ -2474,15 +2436,7 @@ var JITAdmin = (function() {
 
     document.getElementById("btnAdminLogout").addEventListener("click", function() {
       _isLoggedIn = false;
-      // 退出管理员必须清掉会话 token，否则同一个浏览器再用普通账号操作会 403
-      try {
-        localStorage.removeItem("jit_session_token");
-        localStorage.removeItem("jit_session_user");
-        localStorage.removeItem("jit_session_role");
-        localStorage.removeItem("jit_admin_token");
-        localStorage.removeItem("jit_admin_token_expires");
-      } catch (e) {}
-      location.reload();
+      JITApi.logout({ kind: "admin" }).then(function() { location.reload(); });
     });
 
     // 社区监管：刷新 / 筛选 / 禁言弹窗
@@ -2688,6 +2642,16 @@ var JITAdmin = (function() {
   };
 
   init();
+
+  // 登录态由后端 HttpOnly Cookie 会话裁决；前端只根据结果切换 UI
+  JITApi.sessionInfo("admin").then(function(info) {
+    if (!info || info.role !== "admin") return;
+    _isLoggedIn = true;
+    document.getElementById("loginOverlay").style.display = "none";
+    document.getElementById("adminLayout").style.display = "flex";
+    document.getElementById("adminUser").textContent = "管理员";
+    loadIssues();
+  }).catch(function() {});
 
   // ===== 超级管理（代码级权限） =====
   var _saCurrentTable = null;
