@@ -26,8 +26,8 @@
     return "";
   })();
   var LANG_PACK_URLS = {
-    pl: "js/i18n-pl-extra.js?v=1.1.2",
-    da: "js/i18n-da-extra.js?v=1.1.2"
+    pl: "js/i18n-pl-extra.js?v=1.1.3",
+    da: "js/i18n-da-extra.js?v=1.1.3"
   };
   var _langPackLoaded = {};
 
@@ -164,6 +164,17 @@
     "余额调整": ["Balance adjustment", "残高調整"],
     "绑定成功，玉国个人钱包已开通": ["Bound successfully. Your Yuguo personal wallet is now active.", "連携完了。玉国パーソナルウォレットが開設されました。"],
     "玉国个人钱包": ["Yuguo Personal Wallet", "玉国パーソナルウォレット"],
+    "选择货币": ["Select currency", "通貨を選択"],
+    "人民币 CNY": ["Chinese Yuan CNY", "中国人民元 CNY"],
+    "美元 USD": ["US Dollar USD", "米ドル USD"],
+    "欧元 EUR": ["Euro EUR", "ユーロ EUR"],
+    "英镑 GBP": ["British Pound GBP", "英ポンド GBP"],
+    "日元 JPY": ["Japanese Yen JPY", "日本円 JPY"],
+    "韩元 KRW": ["Korean Won KRW", "韓国ウォン KRW"],
+    "港币 HKD": ["Hong Kong Dollar HKD", "香港ドル HKD"],
+    "澳元 AUD": ["Australian Dollar AUD", "豪ドル AUD"],
+    "加元 CAD": ["Canadian Dollar CAD", "カナダドル CAD"],
+    "新加坡元 SGD": ["Singapore Dollar SGD", "シンガポールドル SGD"],
     "我的钱包": ["My Wallet", "マイウォレット"],
     "进入钱包 ›": ["Open Wallet ›", "ウォレットへ ›"],
     "正在加载…": ["Loading…", "読み込み中…"],

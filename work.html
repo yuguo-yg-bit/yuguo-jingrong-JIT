@@ -313,7 +313,13 @@
 .wallet-hero-balance { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .wallet-hero-coin { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--accent); line-height: 1.1; }
 .wallet-hero-unit { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
-.wallet-hero-rmb { font-size: 13px; color: var(--text-secondary); }
+.wallet-hero-rmb { font-size: 13px; color: var(--text-secondary); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.wallet-ccy-select {
+  padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-subtle);
+  background: var(--bg-app); color: var(--text-secondary); font-size: 12px;
+  font-family: inherit; cursor: pointer; outline: none; transition: all .15s;
+}
+.wallet-ccy-select:hover, .wallet-ccy-select:focus { border-color: rgba(88,166,255,0.32); color: var(--text-primary); }
 .wallet-hero-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 200px; }
 .wallet-hero-id { font-size: 12px; color: var(--text-secondary); text-align: right; word-break: break-all; line-height: 1.5; }
 .wallet-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -391,7 +397,7 @@
 <script src="js/site-gate.js?v=1.0.3" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
-<script src="js/i18n.js?v=1.5.3" defer></script>
+<script src="js/i18n.js?v=1.5.4" defer></script>
 </head>
 <body>
 <div class="version-watermark" id="versionWatermark">v3.5.2</div>
@@ -520,7 +526,8 @@
             <div class="wallet-hero-balance">
               <span class="wallet-hero-coin" id="dashWalletBalance">--</span>
               <span class="wallet-hero-unit">玉币</span>
-              <span class="wallet-hero-rmb" style="margin-left:6px;">≈ ¥<span id="dashWalletRmb">--</span> 人民币</span>
+              <span class="wallet-hero-rmb" style="margin-left:6px;">≈ <span id="dashWalletRmb">--</span></span>
+              <select class="wallet-ccy-select" data-wallet-ccy aria-label="选择货币" onclick="event.stopPropagation()"></select>
             </div>
           </div>
           <div class="wallet-hero-side">
@@ -607,7 +614,7 @@
               <span class="wallet-hero-coin" id="walletBalanceVal">--</span>
               <span class="wallet-hero-unit">玉币</span>
             </div>
-            <div class="wallet-hero-rmb" id="walletRmbLine">≈ ¥<span id="walletRmbVal">--</span> 人民币</div>
+            <div class="wallet-hero-rmb" id="walletRmbLine">≈ <span id="walletRmbVal">--</span> <select class="wallet-ccy-select" data-wallet-ccy aria-label="选择货币"></select></div>
           </div>
           <div class="wallet-hero-side">
             <div class="wallet-hero-id" id="walletIdStatus">尚未绑定玉国个人身份证明</div>
@@ -1714,7 +1721,7 @@
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
 <script src="js/app.js?v=3.6.3" defer></script>
-<script src="js/wallet.js?v=1.1.0" defer></script>
+<script src="js/wallet.js?v=1.2.0" defer></script>
 <script src="js/community-loader.js?v=3.5.3" defer></script>
 <script>
 (function() {

@@ -9,9 +9,74 @@
 (function () {
   "use strict";
 
-  var _state = { loaded: false, loading: false, bound: false, data: null, autoPrompted: false };
+  // 参考汇率：1 单位货币 ≈ 多少人民币（基准：1 玉币 = 10 元人民币）
+  var CURRENCIES = [
+    { code: "CNY", name: "人民币 CNY", symbol: "¥", rateToCny: 1, decimals: 2 },
+    { code: "USD", name: "美元 USD", symbol: "$", rateToCny: 7.14, decimals: 2 },
+    { code: "EUR", name: "欧元 EUR", symbol: "€", rateToCny: 7.8, decimals: 2 },
+    { code: "GBP", name: "英镑 GBP", symbol: "£", rateToCny: 9.2, decimals: 2 },
+    { code: "JPY", name: "日元 JPY", symbol: "JP¥", rateToCny: 0.0475, decimals: 0 },
+    { code: "KRW", name: "韩元 KRW", symbol: "₩", rateToCny: 0.005, decimals: 0 },
+    { code: "HKD", name: "港币 HKD", symbol: "HK$", rateToCny: 0.917, decimals: 2 },
+    { code: "AUD", name: "澳元 AUD", symbol: "A$", rateToCny: 4.65, decimals: 2 },
+    { code: "CAD", name: "加元 CAD", symbol: "C$", rateToCny: 5.1, decimals: 2 },
+    { code: "SGD", name: "新加坡元 SGD", symbol: "S$", rateToCny: 5.3, decimals: 2 }
+  ];
+  var CCY_STORAGE_KEY = "jit_wallet_currency";
+
+  var _state = { loaded: false, loading: false, bound: false, data: null, autoPrompted: false, currency: getSavedCurrency() };
 
   function $(id) { return document.getElementById(id); }
+
+  function getSavedCurrency() {
+    var code = "";
+    try { code = localStorage.getItem(CCY_STORAGE_KEY) || ""; } catch (e) {}
+    for (var i = 0; i < CURRENCIES.length; i++) {
+      if (CURRENCIES[i].code === code) return code;
+    }
+    return "CNY";
+  }
+
+  function currencyOf(code) {
+    for (var i = 0; i < CURRENCIES.length; i++) {
+      if (CURRENCIES[i].code === code) return CURRENCIES[i];
+    }
+    return CURRENCIES[0];
+  }
+
+  function groupNumber(str) {
+    var parts = String(str).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
+  // 将人民币金额换算为当前所选货币（1 玉币 = 10 元人民币）
+  function formatConverted(rmbAmount) {
+    var cur = currencyOf(_state.currency);
+    var v = Number(rmbAmount);
+    if (!isFinite(v)) v = 0;
+    var converted = v / cur.rateToCny;
+    return cur.symbol + groupNumber(converted.toFixed(cur.decimals)) + " " + cur.code;
+  }
+
+  function fillCurrencySelects() {
+    var selects = document.querySelectorAll(".wallet-ccy-select");
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      if (sel.options.length) continue;
+      var html = "";
+      for (var j = 0; j < CURRENCIES.length; j++) {
+        html += '<option value="' + CURRENCIES[j].code + '">' + esc(CURRENCIES[j].name) + '</option>';
+      }
+      sel.innerHTML = html;
+    }
+    syncCurrencySelects();
+  }
+
+  function syncCurrencySelects() {
+    var selects = document.querySelectorAll(".wallet-ccy-select");
+    for (var i = 0; i < selects.length; i++) selects[i].value = _state.currency;
+  }
 
   function currentUser() {
     try {
@@ -65,7 +130,7 @@
 
     // 钱包页
     setText("walletBalanceVal", fmt(balance));
-    setText("walletRmbVal", fmt(rmb));
+    setText("walletRmbVal", formatConverted(rmb));
     setBoundBadge("walletBindBadge", bound);
     var idEl = $("walletIdStatus");
     if (idEl) {
@@ -83,7 +148,7 @@
 
     // 首页展示卡
     setText("dashWalletBalance", fmt(balance));
-    setText("dashWalletRmb", fmt(rmb));
+    setText("dashWalletRmb", formatConverted(rmb));
     setBoundBadge("dashWalletBadge", bound);
     var dashId = $("dashWalletId");
     if (dashId) {
@@ -148,7 +213,7 @@
         });
         ["walletRmbVal", "dashWalletRmb"].forEach(function (id) {
           var el = $(id);
-          if (el && el.textContent === "--") el.textContent = "0";
+          if (el && el.textContent === "--") el.textContent = formatConverted(0);
         });
       }
     });
@@ -261,13 +326,34 @@
       }
     });
 
-    // 首页钱包展示卡的键盘可达性
+    // 首页钱包展示卡的键盘可达性（忽略卡片内下拉框的按键）
     var hero = $("walletHero");
     if (hero) {
       hero.addEventListener("keydown", function (e) {
+        if (e.target !== hero) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           if (window.JITShell) window.JITShell.go("wallet");
+        }
+      });
+    }
+
+    // 货币下拉切换（首页卡与钱包页同步，记住选择）
+    var ccySelects = document.querySelectorAll(".wallet-ccy-select");
+    for (var i = 0; i < ccySelects.length; i++) {
+      ccySelects[i].addEventListener("click", function (e) { e.stopPropagation(); });
+      ccySelects[i].addEventListener("change", function () {
+        var code = this.value;
+        var cur = currencyOf(code);
+        if (!cur || cur.code !== code) return;
+        _state.currency = code;
+        try { localStorage.setItem(CCY_STORAGE_KEY, code); } catch (e) {}
+        syncCurrencySelects();
+        if (_state.data) {
+          render(_state.data);
+        } else {
+          setText("walletRmbVal", formatConverted(0));
+          setText("dashWalletRmb", formatConverted(0));
         }
       });
     }
@@ -280,6 +366,7 @@
   }
 
   function init() {
+    fillCurrencySelects();
     bindEvents();
     loadWallet(false);
   }
