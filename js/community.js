@@ -1660,7 +1660,7 @@ var JITCommunity = (function() {
       shelves.forEach(function(sh) {
         html += '<div class="visit-shelf-item">' +
           '<div class="visit-shelf-info"><div class="visit-shelf-item-name">' + _escapeHtml(sh.itemName || sh.itemId) + '</div><div class="visit-shelf-item-price">💰 ' + sh.sellPrice + ' 分/个（库存: ' + (sh.quantity || 0) + '）</div></div>' +
-          '<button class="visit-shelf-buy-btn" onclick="JITCommunity.buyFromShelf(\'' + _escapeAttr(sh.id) + '\')" ' + ((sh.quantity || 0) <= 0 ? 'disabled' : '') + '>🛒 购买</button>' +
+          '<button class="visit-shelf-buy-btn" onclick="JITCommunity.buyFromShelf(\'' + sh.id + '\')" ' + ((sh.quantity || 0) <= 0 ? 'disabled' : '') + '>🛒 购买</button>' +
         '</div>';
       });
       html += '</div>';

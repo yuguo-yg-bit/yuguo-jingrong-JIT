@@ -366,7 +366,7 @@
 <!-- Cloudflare Turnstile：Execute 模式，需用户点击才触发验证 -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <link rel="stylesheet" href="css/emoji.css?v=1.0.0">
-<script src="js/site-gate.js?v=1.0.5" defer></script>
+<script src="js/site-gate.js?v=1.0.4" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
 <script src="js/i18n.js?v=1.5.4" defer></script>
@@ -664,7 +664,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.8" defer></script>
+<script src="js/api.js?v=3.7.7" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -849,17 +849,23 @@ if (window.turnstile) {
     return "work.html";
   };
 
-  // 地区提示：由后端返回 REGION_RESTRICTED + 一次性 regionToken，前端只负责展示并跳转
+  // 地区提示：中国大陆 IP 登录成功后先跳转提示页，由用户选择「返回」或「仍要登录」
   var REGION_NOTICE_PAGE = "region-restricted.html";
-  function _handleOAuthRegion(err) {
-    var d = err && err.data;
-    if (!d || d.code !== "REGION_RESTRICTED" || !d.regionToken) return false;
-    try { sessionStorage.setItem("jit_region_token", d.regionToken); } catch (e) {}
-    window.location.replace(REGION_NOTICE_PAGE + "?next=" + encodeURIComponent(_postLoginUrl()));
-    return true;
+  function _setRegionFlag(flag) {
+    try {
+      if (flag) localStorage.setItem("jit_region_restricted", "1");
+      else localStorage.removeItem("jit_region_restricted");
+    } catch (e) {}
   }
   function _goAfterLogin() {
-    window.location.replace(_postLoginUrl());
+    var target = _postLoginUrl();
+    var restricted = false;
+    try { restricted = localStorage.getItem("jit_region_restricted") === "1"; } catch (e) {}
+    if (restricted) {
+      window.location.replace(REGION_NOTICE_PAGE + "?next=" + encodeURIComponent(target));
+      return;
+    }
+    window.location.replace(target);
   }
 
   // ========= 登录逻辑 =========
@@ -875,7 +881,17 @@ if (window.turnstile) {
       return;
     }
 
-    // 黑名单/白名单/维护/地区限制一律由后端登录接口裁决，前端只展示后端返回的结果
+    if (JITConfig.isBlacklisted(username)) {
+      errorEl.style.display = "block";
+      errorEl.textContent = "该账户已被列入黑名单，禁止登录。如有疑问请联系管理员。";
+      return;
+    }
+    if (JITConfig.isWhitelistEnabled() && !JITConfig.isWhitelisted(username)) {
+      errorEl.style.display = "block";
+      errorEl.textContent = "当前为白名单模式，您的账户未在白名单中，暂时无法登录。";
+      return;
+    }
+
     errorEl.style.display = "none";
     var tsToken = _turnstileToken("loginTurnstile");
     if (!tsToken && TURNSTILE_REQUIRED && _tsUsable("loginTurnstile")) {
@@ -891,6 +907,7 @@ if (window.turnstile) {
     btn.textContent = "验证中...";
     JITApi.login(username, password, "user", tsToken).then(function(res) {
       if (res && res.ok) {
+        _setRegionFlag(!!res.regionRestricted);
         localStorage.setItem("jit_current_user", res.username);
         if (res.emailBindingRequired) {
           // 老用户无邮箱 → 弹出绑定弹窗
@@ -904,24 +921,9 @@ if (window.turnstile) {
         return;
       }
       _resetTurnstile("loginTurnstile");
-      if (res && res.code === "REGION_RESTRICTED" && res.regionToken) {
-        try { sessionStorage.setItem("jit_region_token", res.regionToken); } catch (e) {}
-        errorEl.style.display = "block";
-        errorEl.textContent = res.error || "请先确认地区提示";
-        setTimeout(function () {
-          window.location.replace(REGION_NOTICE_PAGE + "?next=" + encodeURIComponent(_postLoginUrl()));
-        }, 400);
-        return;
-      }
       if (res && res.turnstileFailed) {
         errorEl.style.display = "block";
         errorEl.textContent = res.error || "人机验证未通过，请重试";
-        return;
-      }
-      // 维护/地区/黑名单/白名单/登录锁定等裁决全部来自后端
-      if (res && res.code) {
-        errorEl.style.display = "block";
-        errorEl.textContent = res.error || "登录被拒绝";
         return;
       }
       return JITApi.findPendingRegistration(username).then(function(pending) {
@@ -1672,6 +1674,7 @@ if (window.turnstile) {
         body: JSON.stringify({ token: emailToken, email: emailParam })
       }).then(function(r) { return r.json(); }).then(function(data) {
         if (data.oauth_token) {
+          _setRegionFlag(!!data.regionRestricted);
           return JITApi.oauthVerifyToken(data.oauth_token);
         } else if (data.pending) {
           var pendingBanner = document.getElementById("oauthPendingBanner");
@@ -1689,7 +1692,6 @@ if (window.turnstile) {
           setTimeout(_goAfterLogin, 600);
         }
       }).catch(function(err) {
-        if (_handleOAuthRegion(err)) return;
         var errorBanner = document.getElementById("oauthErrorBanner");
         errorBanner.style.display = "block";
         errorBanner.textContent = "⚠️ 邮箱登录失败：" + (err.message || "请重试");
@@ -1703,6 +1705,7 @@ if (window.turnstile) {
       var btn = document.getElementById("btnGitHubLogin");
       btn.disabled = true;
       btn.textContent = "验证中...";
+      _setRegionFlag(oauthRegion === "CN");
       JITApi.oauthVerifyToken(oauthToken).then(function(result) {
         if (result && result.username) {
           localStorage.setItem("jit_current_user", result.username);
@@ -1710,7 +1713,6 @@ if (window.turnstile) {
           setTimeout(_goAfterLogin, 600);
         }
       }).catch(function(err) {
-        if (_handleOAuthRegion(err)) return;
         var errorBanner = document.getElementById("oauthErrorBanner");
         errorBanner.style.display = "block";
         errorBanner.textContent = "⚠️ 登录验证失败：" + (err.message || "请重新登录");

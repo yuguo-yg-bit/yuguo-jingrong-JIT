@@ -4007,8 +4007,7 @@ var JITApp = (function() {
     if (!str) return "";
     var div = document.createElement("div");
     div.textContent = str;
-    // textContent→innerHTML 不转义引号；本函数在多个位置被拼进 HTML 属性，必须补引号转义
-    return div.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    return div.innerHTML;
   };
 
   var _translatePaymentMethod = function(method) {

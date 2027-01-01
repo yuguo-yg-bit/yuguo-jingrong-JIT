@@ -1,20 +1,30 @@
 // ============================================================
-// site-gate.js — 全站门禁展示层（所有判定均由后端决定）
-// 前端只调用 /gate/status 获取后端裁决结果并渲染提示 UI；
-// 维护、地区封禁、白名单、黑名单、登录锁定等决定性逻辑全部在后端。
-// 本机调试放行开关 jit_gate_bypass 仅影响本页展示，不能绕过后端接口鉴权。
+// site-gate.js — 全站维护拦截 + 国家/地区限制（默认全部关闭）
+// 1) 中国大陆 IP：统一显示英文「地区不支持」页面
+// 2) 维护模式：所有登录/注册入口点击即提示“网站正在维护中”，
+//    进入各工作台直接显示维护页
+// 重新开启：在页面引入本脚本前设置
+//   window.SITE_GATE = { MAINTENANCE: true, BLOCKED_COUNTRIES: ["CN"] }
 // ============================================================
 (function () {
   "use strict";
 
-  var API_BASE = (window.SITE_GATE && window.SITE_GATE.API_BASE) || "https://yuguojinrong.hostless.app";
-  var MAINTENANCE_PAGES = ["work", "community", "farm", "admin"];
-  var BYPASS_KEY = "jit_gate_bypass";
+  var CFG = window.SITE_GATE || {};
+  var API_BASE = CFG.API_BASE || "https://yuguojinrong.hostless.app";
+  var MAINTENANCE = CFG.MAINTENANCE === true;
+  var BLOCKED_COUNTRIES = (CFG.BLOCKED_COUNTRIES || []).map(function (c) {
+    return String(c).toUpperCase();
+  });
+  var MAINTENANCE_PAGES = CFG.MAINTENANCE_PAGES || ["work", "community", "farm", "admin"];
 
+  // 维护/地区限制的本机放行开关：只认浏览器本机的 localStorage（jit_gate_bypass=1）。
+  // 不再在 URL 中内置任何密钥，避免前端公开源码泄露口令；需要临时放行时在控制台设置该键即可。
+  var BYPASS_KEY = "jit_gate_bypass";
   function isBypass() {
     try { return localStorage.getItem(BYPASS_KEY) === "1"; } catch (e) { return false; }
   }
 
+  // 当前页面标识：work / community / farm / admin / login / index
   function pageKey() {
     var p = (location.pathname.split("/").pop() || "index.html").toLowerCase();
     if (p.indexOf("admin") > -1) return "admin";
@@ -73,6 +83,7 @@
     );
   }
 
+  // 登录页顶部提示条
   function showBanner() {
     if (document.getElementById("siteMaintenanceBanner") || window.__SITE_GEO_BLOCKED__) return;
     var b = document.createElement("div");
@@ -87,6 +98,7 @@
     (document.body || document.documentElement).appendChild(b);
   }
 
+  // 浮动提示
   var toastTimer = null;
   function toast(msg) {
     var t = document.getElementById("siteMaintenanceToast");
@@ -110,6 +122,7 @@
     }, 2600);
   }
 
+  // 拦截登录/注册相关按钮与入口
   var BLOCK_IDS = {
     btnLogin: 1, btnRegister: 1, btnEmailRegister: 1, btnGitHubLogin: 1,
     btnResetPwdSend: 1, btnEmailResend: 1, btnAdminLogin: 1, btnOauth: 1,
@@ -134,29 +147,47 @@
   function installActionBlock() {
     if (window.__SITE_ACTION_BLOCK_INSTALLED__) return;
     window.__SITE_ACTION_BLOCK_INSTALLED__ = true;
-    document.addEventListener("click", function (e) {
-      var node = e.target;
-      while (node && node !== document) {
-        if (isBlockedTarget(node)) {
-          e.preventDefault();
-          e.stopPropagation();
-          toast("网站正在维护中，暂停服务");
-          return;
+    document.addEventListener(
+      "click",
+      function (e) {
+        var node = e.target;
+        while (node && node !== document) {
+          if (isBlockedTarget(node)) {
+            e.preventDefault();
+            e.stopPropagation();
+            toast("网站正在维护中，暂停服务");
+            return;
+          }
+          node = node.parentNode;
         }
-        node = node.parentNode;
-      }
-    }, true);
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" && (e.target && e.target.tagName === "INPUT")) {
-        var form = e.target.closest ? e.target.closest("form") : null;
-        var panel = e.target.closest ? e.target.closest(".login-panel") : null;
-        if (form || panel) {
-          e.preventDefault();
-          e.stopPropagation();
-          toast("网站正在维护中，暂停服务");
+      },
+      true
+    );
+    // 回车提交等键盘触发同样拦截
+    document.addEventListener(
+      "keydown",
+      function (e) {
+        if (e.key === "Enter" && (e.target && e.target.tagName === "INPUT")) {
+          var form = e.target.closest ? e.target.closest("form") : null;
+          var panel = e.target.closest ? e.target.closest(".login-panel") : null;
+          if (form || panel) {
+            e.preventDefault();
+            e.stopPropagation();
+            toast("网站正在维护中，暂停服务");
+          }
         }
-      }
-    }, true);
+      },
+      true
+    );
+  }
+
+  function applyCountry(cc) {
+    cc = String(cc || "").toUpperCase();
+    if (BLOCKED_COUNTRIES.indexOf(cc) > -1) {
+      showGeoBlock();
+      return true;
+    }
+    return false;
   }
 
   function fetchJson(url, ms) {
@@ -164,7 +195,7 @@
       return fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); });
     }
     var ctl = new AbortController();
-    var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 5000);
+    var timer = setTimeout(function () { try { ctl.abort(); } catch (e) {} }, ms || 4000);
     var done = function () { clearTimeout(timer); };
     return fetch(url, { cache: "no-store", signal: ctl.signal }).then(
       function (r) { done(); return r.json(); },
@@ -172,27 +203,44 @@
     );
   }
 
+  // 通过代理再查一次（代理能读平台注入的国家码 / 真实客户端 IP）
+  function proxyGeo() {
+    if (!API_BASE) return Promise.resolve();
+    return fetchJson(API_BASE + "/geo", 5000)
+      .then(function (d) { applyCountry(d && d.country); })
+      .catch(function () {});
+  }
+
+  function checkGeo() {
+    // 首选浏览器直连：返回的是用户真实出口 IP 的国家（CORS 已开放 *）
+    // 失败或未知再用代理兜底，避免误判或漏判。
+    return fetchJson("https://api.country.is/", 4000)
+      .then(function (d) {
+        if (d && d.country) {
+          if (applyCountry(d.country)) return;
+          return;
+        }
+        return proxyGeo();
+      })
+      .catch(proxyGeo);
+  }
+
   function boot() {
+    // 维护与地区限制全部关闭时，不做任何拦截（也不发地区查询请求）
+    if (!MAINTENANCE && BLOCKED_COUNTRIES.length === 0) return;
+    // 本机已放行 → 完全不拦截
     if (isBypass()) {
       window.__SITE_GATE_BYPASS__ = true;
       return;
     }
-    if (!API_BASE) return;
-    fetchJson(API_BASE + "/gate/status", 5000).then(function (d) {
-      if (!d || !d.ok) return;
-      var p = pageKey();
-      if (d.geoBlocked) {
-        showGeoBlock();
-        return;
-      }
-      if (d.maintenance) {
-        installActionBlock();
-        if (p === "login") showBanner();
-        if (MAINTENANCE_PAGES.indexOf(p) > -1) showMaintenance();
-      }
-    }).catch(function () {
-      // 后端不可达时不前端臆断维护状态；后端接口本身仍会拒绝所有访问
-    });
+    var p = pageKey();
+    if (MAINTENANCE) {
+      installActionBlock();
+      if (p === "login") showBanner();
+      if (MAINTENANCE_PAGES.indexOf(p) > -1) showMaintenance();
+    }
+    // 有封禁国家时才做地区判断
+    if (BLOCKED_COUNTRIES.length > 0) checkGeo();
   }
 
   if (document.readyState === "loading") {

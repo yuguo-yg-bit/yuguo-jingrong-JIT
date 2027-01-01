@@ -11,27 +11,21 @@ var JITApi = (function() {
   var _fpProxy = "https://yuguojinrong.hostless.app";
 
   // ========== Turso 代理调用 ==========
-  // 登录态保存在后端下发的 HttpOnly Cookie 中，前端只能看到非敏感的用户名标记；
-  // localStorage 里不再保存任何长期会话令牌。
-  var _sessionKind = function() { return window.__JIT_ADMIN_SESSION__ ? "admin" : "user"; };
   var _currentOperator = function() {
     try { return localStorage.getItem("jit_current_user") || "anonymous"; } catch(e) { return "anonymous"; }
   };
-  var _userMarker = function() {
-    try {
-      if (_sessionKind() === "admin") return localStorage.getItem("jit_admin_session_user") || "";
-      return localStorage.getItem("jit_session_user") || "";
-    } catch(e) { return ""; }
-  };
   var _sessionToken = function() {
-    // 仅兼容旧版本遗留的请求头令牌；新登录不再写入 localStorage
     try {
-      if (window.__JIT_ADMIN_SESSION__) return localStorage.getItem("jit_admin_token") || "";
+      // 管理后台优先使用独立的管理员令牌：
+      // 同一浏览器里普通账号登录会覆盖 jit_session_token，若不隔离会导致管理操作 403
+      if (window.__JIT_ADMIN_SESSION__) {
+        var adminToken = localStorage.getItem("jit_admin_token") || "";
+        if (adminToken) return adminToken;
+      }
       return localStorage.getItem("jit_session_token") || "";
     } catch(e) { return ""; }
   };
-  var _hasSession = function() { return !!_sessionToken() || !!_userMarker(); };
-  // SHA-256（用于动作令牌的请求签名，与口令无关；口令全部明文走 HTTPS 由后端校验）
+  // 密码哈希（SHA-256 + 用户名盐；防数据库明文泄露）
   var _sha256hex = function(str) {
     try {
       return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf) {
@@ -41,12 +35,15 @@ var JITApi = (function() {
       return Promise.reject(new Error("当前环境不支持哈希计算"));
     }
   };
+  var _hashPw = function(password, username) {
+    return _sha256hex("jit_salt_2026#" + String(username) + "#" + String(password));
+  };
   var FETCH_TIMEOUT_MS = 12000;
   var _fetchWithTimeout = function(url, options, timeoutMs) {
     var ms = timeoutMs || FETCH_TIMEOUT_MS;
     var controller = new AbortController();
     var timer = setTimeout(function() { controller.abort(); }, ms);
-    var opts = Object.assign({ credentials: "include" }, options, { signal: controller.signal });
+    var opts = Object.assign({}, options, { signal: controller.signal });
     return fetch(url, opts).finally(function() { clearTimeout(timer); });
   };
 
@@ -56,10 +53,9 @@ var JITApi = (function() {
   // sign = HMAC-SHA256(token, action + "\n" + token + "\n" + userHash + "\n" + payloadHash)
   var _actionState = { token: "", userHash: "", exp: 0, sid: "", pending: null, pendingSid: "" };
   var _PUBLIC_ENDPOINTS = [
-    "/login", "/login/region-continue", "/logout", "/oauth/exchange",
-    "/oauth/email/apply", "/oauth/email/apply-send-code",
+    "/login", "/oauth/email/apply", "/oauth/email/apply-send-code",
     "/oauth/email/forgot-password", "/oauth/email/reset-password",
-    "/health", "/geo", "/gate/status"
+    "/health", "/geo"
   ];
 
   var _hmacSha256Hex = function(secret, message) {
@@ -104,30 +100,19 @@ var JITApi = (function() {
     };
   };
 
-  var _actionSid = function(session) {
-    var kind = _sessionKind();
-    var marker = _userMarker();
-    return "cookie:" + kind + ":" + String(marker || "") + (session ? (":" + String(session)) : "");
-  };
-
   var _ensureActionToken = function(forceRefresh) {
-    var session = _sessionToken(); // 旧版兼容；Cookie 模式下为空
-    var marker = _userMarker();
-    if (!session && !marker) return Promise.reject(new Error("未登录或会话已失效，请重新登录"));
-    var sid = session ? ("hdr:" + session) : _actionSid(marker);
+    var session = _sessionToken();
+    if (!session) return Promise.reject(new Error("未登录或会话已失效，请重新登录"));
     var now = Date.now();
-    if (!forceRefresh && _actionState.token && _actionState.sid === sid && _actionState.exp - now > 8000) {
+    if (!forceRefresh && _actionState.token && _actionState.sid === session && _actionState.exp - now > 8000) {
       return Promise.resolve(_actionState);
     }
-    if (!forceRefresh && _actionState.pending && _actionState.pendingSid === sid) {
+    if (!forceRefresh && _actionState.pending && _actionState.pendingSid === session) {
       return _actionState.pending;
     }
-    var headers = { "Content-Type": "application/json", "X-Session-Kind": _sessionKind() };
-    if (session) headers["X-Session-Token"] = session;
     var p = _fetchWithTimeout(_tursoProxy + "/auth/action-token", {
       method: "POST",
-      credentials: "include",
-      headers: headers,
+      headers: { "Content-Type": "application/json", "X-Session-Token": session },
       body: "{}"
     }, 12000).then(function(resp) {
       return resp.text().then(function(txt) {
@@ -142,11 +127,11 @@ var JITApi = (function() {
         return data;
       });
     }).then(function(data) {
-      _storeActionToken(sid, data);
+      _storeActionToken(session, data);
       return _actionState;
     });
     _actionState.pending = p;
-    _actionState.pendingSid = sid;
+    _actionState.pendingSid = session;
     var clearPending = function() {
       if (_actionState.pending === p) { _actionState.pending = null; _actionState.pendingSid = ""; }
     };
@@ -307,18 +292,14 @@ var JITApi = (function() {
 
   var _executeActionRequest = function(endpoint, payload, timeoutMs, isRetry) {
     var body = payload || {};
-    var wantSign = _shouldSignEndpoint(endpoint) && _hasSession();
+    var wantSign = _shouldSignEndpoint(endpoint) && !!_sessionToken();
     if (!wantSign) {
       var legacyPayload = {};
       Object.keys(body).forEach(function(k) { legacyPayload[k] = body[k]; });
       if (!legacyPayload.operator) legacyPayload.operator = _currentOperator();
-      var plainHeaders = { "Content-Type": "application/json", "X-Session-Kind": _sessionKind() };
-      var legacyTok = _sessionToken();
-      if (legacyTok) plainHeaders["X-Session-Token"] = legacyTok;
       return _fetchWithTimeout(_tursoProxy + endpoint, {
         method: "POST",
-        credentials: "include",
-        headers: plainHeaders,
+        headers: { "Content-Type": "application/json", "X-Session-Token": _sessionToken() },
         body: JSON.stringify(legacyPayload)
       }, timeoutMs).then(_parseFetchResult).then(function(res) {
         if (!res.ok) _throwResponseError(res);
@@ -337,11 +318,10 @@ var JITApi = (function() {
     var cacheEntry = _getReadCache(cacheKey);
     return _ensureActionToken(!!isRetry).then(function(act) {
       return _buildActionEnvelope(act, action, body).then(function(env) {
-        var headers = { "Content-Type": "application/json", "X-Session-Kind": _sessionKind() };
+        var headers = { "Content-Type": "application/json" };
         if (cacheEntry && cacheEntry.etag) headers["If-None-Match"] = cacheEntry.etag;
         return _fetchWithTimeout(_tursoProxy + endpoint, {
           method: "POST",
-          credentials: "include",
           headers: headers,
           body: JSON.stringify(env)
         }, timeoutMs);
@@ -1182,8 +1162,15 @@ var JITApi = (function() {
       var province = data.province || "";
       var city = data.city || "";
       var regId = "reg_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-      // 口令派生与存储完全在后端完成，前端不得自行计算或写入凭据
-      return Promise.reject(new Error("请通过邮箱验证流程提交注册申请"));
+      // 密码哈希存储（不再存明文）
+      return _hashPw(password, username).then(function(hash) {
+        return _tursoSql(
+          "INSERT INTO registrations (id, username, password_hash, full_name, birthdate, country, province, city, referrer, review_status, created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)",
+          [regId, username, "sha256$" + hash, fullName, birthdate, country, province, city, referrer, now]
+        ).then(function() {
+          return { number: regId, html_url: "#" };
+        });
+      });
     });
   };
 
@@ -1202,117 +1189,39 @@ var JITApi = (function() {
   };
 
   var _verifyRegisteredUser = function(username, password) {
-    // 仅管理员可调用，口令由服务端校验；普通用户一律走 /login
-    return _dbCall("reg.verify_password", [String(username), String(password)]).then(function(res) {
+    return _hashPw(password, username).then(function(hash) {
+      // 密码比对全部在服务端完成，前端拿不到 password_hash
+      return _dbCall("reg.verify_password", [String(username), "sha256$" + hash, String(password)]);
+    }).then(function(res) {
       if (!res || !res.valid) return { valid: false, reason: (res && res.reason) || "wrong_password" };
       var user = { username: username, full_name: res.fullName || username };
       return { valid: true, user: user, fullName: res.fullName || username };
     });
   };
 
-  // ========== 登录（后端校验并下发 HttpOnly Cookie，前端不保存任何会话令牌） ==========
-  var _applyLoginResult = function(res, role) {
-    try {
-      if (role === "admin") {
-        localStorage.setItem("jit_admin_session_user", res.username || "admin");
-        localStorage.setItem("jit_admin_session_role", "admin");
-        localStorage.removeItem("jit_admin_token");
-        localStorage.removeItem("jit_admin_token_expires");
-        localStorage.removeItem("jit_admin_attempts");
-        localStorage.removeItem("jit_admin_lockout");
-      } else {
-        localStorage.setItem("jit_session_user", res.username || "");
-        localStorage.setItem("jit_session_role", res.role || "user");
-        localStorage.setItem("jit_current_user", res.username || "");
-        localStorage.removeItem("jit_session_token");
-        localStorage.removeItem("jit_region_restricted");
-      }
-    } catch (e) {}
-    _resetActionState();
-    if (res && res.actionToken) {
-      var marker = "";
-      try { marker = localStorage.getItem(role === "admin" ? "jit_admin_session_user" : "jit_session_user") || ""; } catch (e) {}
-      _storeActionToken(_actionSid(marker), { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
-    }
-  };
-
+  // ========== 登录（发会话 token，代理端校验） ==========
   var _login = function(username, password, role, turnstileToken) {
     if (!username || !password) return Promise.reject(new Error("请输入用户名和密码"));
-    var isAdmin = String(role || "") === "admin";
-    return _fetchWithTimeout(_tursoProxy + "/login", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Session-Mode": "cookie", "X-Session-Kind": isAdmin ? "admin" : "user" },
-      body: JSON.stringify({ username: username, password: password, role: role || "user", turnstileToken: turnstileToken || "" })
-    }, 15000).then(function(resp) {
-      return resp.text().then(function(txt) {
-        var data = {};
-        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = { error: "服务返回异常" }; }
-        if (resp.ok && data.ok && data.username) _applyLoginResult(data, isAdmin ? "admin" : "user");
-        if (!data.error && !resp.ok) data.error = "登录失败 HTTP " + resp.status;
-        return data;
-      });
-    });
-  };
-
-  var _sessionInfo = function(kind) {
-    var k = kind || _sessionKind();
-    return _fetchWithTimeout(_tursoProxy + "/session/validate", {
-      method: "GET",
-      credentials: "include",
-      headers: { "X-Session-Kind": k }
-    }, 10000).then(function(resp) {
-      return resp.text().then(function(txt) {
-        var d = {};
-        try { d = txt ? JSON.parse(txt) : {}; } catch (e) { d = {}; }
-        if (!resp.ok || !d.ok) {
-          var err = new Error(d.error || "会话已失效，请重新登录");
-          err.status = resp.status; err.code = d.code;
-          throw err;
+    return _hashPw(password, username).then(function(hash) {
+      return _tursoCall("/login", {
+        username: username,
+        passwordHash: "sha256$" + hash,
+        role: role || "user",
+        turnstileToken: turnstileToken || ""
+      }).then(function(res) {
+        if (res.ok && res.token) {
+          try {
+            localStorage.setItem("jit_session_token", res.token);
+            localStorage.setItem("jit_session_user", res.username || username);
+            localStorage.setItem("jit_session_role", res.role || "user");
+          } catch (e) {}
+          // 登录即获得 60 秒动作令牌；过期后由 _ensureActionToken 自动续期
+          _resetActionState();
+          if (res.actionToken) {
+            _storeActionToken(res.token, { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
+          }
         }
-        return d;
-      });
-    });
-  };
-
-  var _clearLocalSession = function(kind) {
-    try {
-      if (kind === "admin") {
-        ["jit_admin_session_user","jit_admin_session_role","jit_admin_token","jit_admin_token_expires","jit_admin_attempts","jit_admin_lockout"].forEach(function(k) { localStorage.removeItem(k); });
-      } else {
-        ["jit_session_user","jit_session_role","jit_session_token","jit_current_user","jit_oauth_token","jit_oauth_session","jit_username","jit_region_restricted"].forEach(function(k) { localStorage.removeItem(k); });
-      }
-    } catch (e) {}
-    _resetActionState();
-  };
-
-  var _logout = function(opts) {
-    var kind = (opts && opts.kind) || _sessionKind();
-    var headers = { "Content-Type": "application/json", "X-Session-Mode": "cookie", "X-Session-Kind": kind };
-    try {
-      var legacy = kind === "admin" ? localStorage.getItem("jit_admin_token") : localStorage.getItem("jit_session_token");
-      if (legacy) headers["X-Session-Token"] = legacy;
-    } catch (e) {}
-    return _fetchWithTimeout(_tursoProxy + "/logout", {
-      method: "POST", credentials: "include", headers: headers, body: "{}"
-    }, 8000).catch(function() { return null; }).then(function() {
-      _clearLocalSession(kind);
-      return { ok: true };
-    });
-  };
-
-  var _continueRegion = function(regionToken) {
-    return _fetchWithTimeout(_tursoProxy + "/login/region-continue", {
-      method: "POST", credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Session-Mode": "cookie" },
-      body: JSON.stringify({ regionToken: regionToken })
-    }, 15000).then(function(resp) {
-      return resp.text().then(function(txt) {
-        var data = {};
-        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {}; }
-        if (resp.ok && data.ok && data.username) _applyLoginResult(data, "user");
-        if (!data.error && !resp.ok) data.error = "确认失败 HTTP " + resp.status;
-        return data;
+        return res;
       });
     });
   };
@@ -1421,15 +1330,23 @@ var JITApi = (function() {
   };
 
   // ========== 用户档案（Turso） ==========
-  var _updateUserPassword = function(username, newPassword) {
-    var input = String(newPassword || "");
-    if (!input) return Promise.reject(new Error("缺少新密码"));
+  var _updateUserPassword = function(username, newPasswordHash) {
     var now = new Date().toISOString();
-    // 口令哈希由服务端派生；改密成功后服务端回收该用户全部旧会话
-    if (String(username) === "admin") {
-      return _dbCall("users.update_password", [input, now, "admin"]).then(function() { return { ok: true }; });
+    var input = String(newPasswordHash || "");
+    // 管理后台传入的既有 SHA-256 哈希：原样保存（管理员登录按此值比对）
+    if (/^[0-9a-f]{64}$/i.test(input)) {
+      return _dbCall("users.update_password", [input, now, String(username)]).then(function() { return { ok: true }; });
     }
-    return _dbCall("reg.update_password", [input, String(username)]).then(function() { return { ok: true }; });
+    // 明文先哈希；登录校验读取 registrations.password_hash
+    var hashed = input.indexOf("sha256$") === 0
+      ? Promise.resolve(input)
+      : _hashPw(input, String(username)).then(function(h) { return "sha256$" + h; });
+    return hashed.then(function(hash) {
+      return _dbCall("reg.update_password", [hash, String(username)]).then(function() {
+        // 同步 users 表（管理员账号使用），失败不影响主流程
+        return _dbCall("users.update_password", [hash, now, String(username)]).catch(function() {});
+      }).then(function() { return { ok: true }; });
+    });
   };
 
   var _getUserProfile = function(username) {
@@ -1446,26 +1363,30 @@ var JITApi = (function() {
     });
   };
 
-  // ===== OAuth / 邮箱魔法链接 token 一次性兑换为 Cookie 会话 =====
+  // ===== OAuth =====
   var _oauthVerifyToken = function(token) {
-    return _fetchWithTimeout(_tursoProxy + "/oauth/exchange", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json", "X-Session-Mode": "cookie" },
-      body: JSON.stringify({ token: String(token || "") })
-    }, 15000).then(function(resp) {
-      return resp.text().then(function(txt) {
-        var data = {};
-        try { data = txt ? JSON.parse(txt) : {}; } catch (e) { data = {}; }
-        if (resp.ok && data.ok && data.username) {
-          _applyLoginResult(data, "user");
-          return data;
-        }
-        var err = new Error(data.error || "登录验证失败");
-        err.code = data.code;
-        err.status = resp.status;
-        err.data = data;
-        throw err;
+    return _tursoSql("SELECT * FROM oauth_tokens WHERE token=? LIMIT 1", [token]).then(function(result) {
+      var objs = _tursoRowsToObjects(result.columns, result.rows);
+      if (objs.length === 0) return null;
+      var r = objs[0];
+      var now = Date.now();
+      var expiresAt = 0;
+      if (r.expires_at) {
+        var ms = new Date(r.expires_at).getTime();
+        if (!isNaN(ms)) expiresAt = ms;
+      }
+      if (expiresAt > 0 && now >= expiresAt) {
+        return _tursoSql("DELETE FROM oauth_tokens WHERE token=?", [token]).then(function() { return null; });
+      }
+      return _tursoSql("UPDATE oauth_tokens SET last_used_at=? WHERE token=?", [new Date().toISOString(), token]).then(function() {
+        try {
+          localStorage.setItem("jit_session_token", token);
+          localStorage.setItem("jit_session_user", r.username || "");
+          localStorage.setItem("jit_session_role", "user");
+        } catch (e) {}
+        // 会话切换：清空旧动作令牌，下一次请求自动换取新的 60 秒令牌
+        _resetActionState();
+        return { username: r.username || "", token: token, expiresAt: expiresAt };
       });
     });
   };
@@ -1536,10 +1457,32 @@ var JITApi = (function() {
     });
   };
 
-  // ========== 管理员登录验证（口令明文走 HTTPS，由后端校验并下发 HttpOnly Cookie） ==========
-  var _adminLogin = function(password) {
-    return _login("admin", password, "admin", "").then(function(res) {
-      return res && res.ok ? { ok: true, username: "admin" } : res;
+  // ========== 管理员登录验证（走会话） ==========
+  var _adminLogin = function(passwordHash, turnstileToken) {
+    return _tursoCall("/login", {
+      username: "admin",
+      passwordHash: passwordHash,
+      role: "admin",
+      turnstileToken: turnstileToken || ""
+    }).then(function(res) {
+      if (res.ok && res.token) {
+        try {
+          localStorage.setItem("jit_session_token", res.token);
+          localStorage.setItem("jit_session_user", "admin");
+          localStorage.setItem("jit_session_role", "admin");
+          // 管理员令牌独立存一份，避免被普通账号登录覆盖
+          localStorage.setItem("jit_admin_token", res.token);
+          if (res.expiresAt) localStorage.setItem("jit_admin_token_expires", res.expiresAt);
+        } catch (e) {}
+        _resetActionState();
+        if (res.actionToken) {
+          _storeActionToken(res.token, { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
+        }
+        return true;
+      }
+      return false;
+    }).catch(function() {
+      return false;
     });
   };
 
@@ -1991,9 +1934,6 @@ var JITApi = (function() {
   return {
     _tursoCall: _tursoCall,
     adminLogin: _adminLogin,
-    logout: _logout,
-    sessionInfo: _sessionInfo,
-    continueRegion: _continueRegion,
     getVouchers: _getVouchers,
     peekVouchers: _peekVouchers,
     getAllVouchers: _getAllVouchers,
@@ -2095,11 +2035,13 @@ var JITApi = (function() {
     hasMigratedToTurso: _hasMigratedToTurso,
     // ===== 人工审核注册申请（替代旧邮箱验证码/转发降级注册） =====
     sendEmailRegisterCode: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
-      return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply-send-code", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, username: username, password: password, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", turnstileToken: turnstileToken || "" })
-      }).then(function(r) { return r.json(); });
+      return _hashPw(password, username).then(function(pwHash) {
+        return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply-send-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, username: username, password: password, passwordHash: "sha256$" + pwHash, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", turnstileToken: turnstileToken || "" })
+        }).then(function(r) { return r.json(); });
+      });
     },
     applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, code) {
       return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
@@ -2153,26 +2095,27 @@ var JITApi = (function() {
       return _tursoCall("/account/email/change-review", { email: email });
     },
     hashAccountPassword: function(password) {
-      // 兼容旧调用名：口令不再在前端哈希，直接由服务端校验明文
-      return Promise.resolve(String(password || ""));
+      var uname = "";
+      try { uname = localStorage.getItem("jit_session_user") || localStorage.getItem("jit_current_user") || ""; } catch (e) {}
+      return _hashPw(password, uname).then(function(pwHash) { return "sha256$" + pwHash; });
     },
-    verifyDeletePassword: function(password) {
-      return _tursoCall("/account/delete/verify-password", { password: password });
+    verifyDeletePassword: function(passwordHash) {
+      return _tursoCall("/account/delete/verify-password", { passwordHash: passwordHash });
     },
-    sendDeleteCode: function(password) {
-      return _tursoCall("/account/delete/send-code", { password: password });
+    sendDeleteCode: function(passwordHash) {
+      return _tursoCall("/account/delete/send-code", { passwordHash: passwordHash });
     },
-    verifyDeleteCode: function(password, code) {
-      return _tursoCall("/account/delete/verify-code", { password: password, code: code });
+    verifyDeleteCode: function(passwordHash, code) {
+      return _tursoCall("/account/delete/verify-code", { passwordHash: passwordHash, code: code });
     },
-    precheckDelete: function(password) {
-      return _tursoCall("/account/delete/precheck", { password: password });
+    precheckDelete: function(passwordHash) {
+      return _tursoCall("/account/delete/precheck", { passwordHash: passwordHash });
     },
-    confirmDelete: function(password, code, confirmation) {
-      return _tursoCall("/account/delete/confirm", { password: password, code: code, confirmation: confirmation });
+    confirmDelete: function(passwordHash, code, confirmation) {
+      return _tursoCall("/account/delete/confirm", { passwordHash: passwordHash, code: code, confirmation: confirmation });
     },
-    submitDeleteReview: function(password, confirmation) {
-      return _tursoCall("/account/delete/submit-review", { password: password, confirmation: confirmation });
+    submitDeleteReview: function(passwordHash, confirmation) {
+      return _tursoCall("/account/delete/submit-review", { passwordHash: passwordHash, confirmation: confirmation });
     },
     listAccountRequests: function() {
       return _tursoCall("/account/admin/list-requests", {});
@@ -2189,12 +2132,14 @@ var JITApi = (function() {
       }).then(function(r) { return r.json(); });
     },
     resetPassword: function(email, code, newPassword) {
-      // 新口令由服务端 PBKDF2 派生，前端不参与哈希计算
-      return _fetchWithTimeout(_fpProxy + "/oauth/email/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, code: code, newPassword: newPassword })
-      }).then(function(r) { return r.json(); });
+      var _self = this;
+      return _hashPw(newPassword, email).then(function(pwHash) {
+        return _fetchWithTimeout(_fpProxy + "/oauth/email/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: email, code: code, newPassword: newPassword, newPasswordHash: "sha256$" + pwHash })
+        }).then(function(r) { return r.json(); });
+      });
     },
     // 代理预热：页面加载时立即发一个轻量请求唤醒 Val.town 冷启动
     warmupProxy: function() {
