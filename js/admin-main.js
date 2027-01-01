@@ -367,9 +367,18 @@ var JITAdmin = (function() {
     }
   };
 
-  var openReview = function(issueNumber) {
+  var openReview = function(issueNumber, _fullLoaded) {
     var issue = allIssues.find(function(i) { return String(i.number) === String(issueNumber); });
     if (!issue) return;
+    if (!_fullLoaded && typeof JITApi.getVoucherIssueById === "function") {
+      // 列表接口为性能隐去了 base64 图片/签名字段；打开审核详情时按需补拉单条完整凭证
+      JITApi.getVoucherIssueById(issueNumber).then(function(full) {
+        if (full && full.body && full.body !== issue.body) {
+          issue.body = full.body;
+          openReview(issueNumber, true);
+        }
+      }).catch(function() {});
+    }
     currentIssue = issue;
     var data = _parseIssueBody(issue.body);
     var status = _getIssueStatus(issue);
@@ -953,8 +962,17 @@ var JITAdmin = (function() {
     }, 200);
   };
 
-  var _openEditVoucherModal = function() {
+  var _openEditVoucherModal = function(_fullLoaded) {
     if (!currentIssue) { _showToast("请先选择凭证"); return; }
+    if (!_fullLoaded && currentIssue.number && typeof JITApi.getVoucherIssueById === "function") {
+      // 列表数据隐去了 base64 图片/签名，编辑保存会回写这些字段；必须先补拉完整凭证，避免保存时把图片清空
+      JITApi.getVoucherIssueById(currentIssue.number).then(function(full) {
+        if (full && full.body && full.body !== currentIssue.body) {
+          currentIssue.body = full.body;
+          _openEditVoucherModal(true);
+        }
+      }).catch(function() {});
+    }
     var data = _parseIssueBody(currentIssue.body);
     var isElectric = !!(data.electric || data.voucherType === "电器凭证" || data.electricCategory);
 

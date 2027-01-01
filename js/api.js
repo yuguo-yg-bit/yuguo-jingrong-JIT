@@ -1101,6 +1101,15 @@ var JITApi = (function() {
     });
   };
 
+  // 单条凭证的 issue/body 结构（含 base64 图片/签名）。列表接口因性能隐去大字段，审核详情按需拉取。
+  var _getVoucherIssueById = function(id) {
+    return _dbCall("vouchers.get_by_id", [String(id)]).then(function(res) {
+      var objs = _tursoRowsToObjects((res && res.columns) || [], (res && res.rows) || []);
+      if (!objs.length) return null;
+      return _voucherRowToIssue(objs[0]);
+    });
+  };
+
   var _updateVoucherStatusTurso = function(issueNumber, action, reason, extra) {
     var now = new Date().toISOString();
     var newStatus;
@@ -2063,6 +2072,7 @@ var JITApi = (function() {
     removeUrgent: _removeUrgent,
     getUrgentReason: _getUrgentReason,
     getAllVoucherIssueObjects: _getAllVoucherIssueObjects,
+    getVoucherIssueById: _getVoucherIssueById,
     updateVoucherStatusTurso: _updateVoucherStatusTurso,
     deleteVoucherTurso: _deleteVoucherTurso,
     updateVoucherFields: _updateVoucherFields,
