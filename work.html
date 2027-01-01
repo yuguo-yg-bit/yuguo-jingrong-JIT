@@ -292,7 +292,7 @@
 .app-page-voucher .orders-table td { color: var(--text-secondary); font-size: 13px; }
 .app-page-voucher .pagination { padding: 16px 0; }
 
-/* 玉国虚拟个人钱包（玉币为虚构虚拟币，非真实人民币） */
+/* 玉国虚拟个人钱包 */
 .wallet-hero {
   position: relative; overflow: hidden;
   display: flex; align-items: stretch; justify-content: space-between; gap: 20px; flex-wrap: wrap;
@@ -311,7 +311,6 @@
 .wallet-hero-coin { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; color: var(--gold); line-height: 1.1; }
 .wallet-hero-unit { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .wallet-hero-rmb { font-size: 13px; color: var(--text-secondary); }
-.wallet-hero-note { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
 .wallet-hero-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 200px; }
 .wallet-hero-id { font-size: 12px; color: var(--text-secondary); text-align: right; word-break: break-all; line-height: 1.5; }
 .wallet-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
@@ -521,10 +520,9 @@
               <span class="wallet-hero-unit">玉币</span>
             </div>
             <div class="wallet-hero-rmb" id="walletRmbLine">≈ ¥<span id="walletRmbVal">--</span> 人民币</div>
-            <div class="wallet-hero-note">虚拟币，仅用于玉国虚拟国度，非真实人民币（1 玉币 = 10 元）</div>
           </div>
           <div class="wallet-hero-side">
-            <div class="wallet-hero-id" id="walletIdStatus">尚未绑定玉果个人身份证明</div>
+            <div class="wallet-hero-id" id="walletIdStatus">尚未绑定玉国个人身份证明</div>
             <div class="wallet-hero-actions">
               <button type="button" class="wallet-btn wallet-btn-primary" id="walletBtnRecharge">充值</button>
               <button type="button" class="wallet-btn" id="walletBtnBind">绑定身份</button>
@@ -1604,25 +1602,25 @@
   </div>
 </div>
 
-<!-- 玉国个人钱包：首次进入绑定玉果个人身份证明 -->
+<!-- 玉国个人钱包：首次进入绑定玉国个人身份证明 -->
 <div class="modal-overlay" id="walletBindOverlay">
   <div class="wallet-modal">
     <div class="wallet-modal-head">
-      <h3>绑定玉果个人身份证明</h3>
+      <h3>绑定玉国个人身份证明</h3>
       <button type="button" class="wallet-modal-close" id="walletBindClose" aria-label="关闭">&times;</button>
     </div>
     <div class="wallet-modal-desc">
       <div>在玉国虚拟国度中，需要两种凭证证明个人身份：</div>
-      <div><b>玉果个人身份证明文件号码</b></div>
-      <div><b>玉果个人身份证明文件使用密码</b></div>
+      <div><b>玉国个人身份证明文件号码</b></div>
+      <div><b>玉国个人身份证明文件使用密码</b></div>
       <div>首次进入请完成绑定，绑定后即可查看和使用您的玉国虚拟个人钱包。</div>
     </div>
     <div class="wallet-field">
-      <label for="walletDocNo">玉果个人身份证明文件号码</label>
+      <label for="walletDocNo">玉国个人身份证明文件号码</label>
       <input type="text" id="walletDocNo" autocomplete="off" placeholder="请输入身份证明文件号码">
     </div>
     <div class="wallet-field">
-      <label for="walletDocPw">玉果个人身份证明文件使用密码</label>
+      <label for="walletDocPw">玉国个人身份证明文件使用密码</label>
       <input type="password" id="walletDocPw" autocomplete="off" placeholder="请输入身份证明文件使用密码">
     </div>
     <div class="wallet-modal-err" id="walletBindErr"></div>

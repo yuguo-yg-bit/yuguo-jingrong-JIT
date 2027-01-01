@@ -2035,7 +2035,7 @@ var JITAdmin = (function() {
     var tbody = document.getElementById("walletDocList");
     if (!tbody) return;
     if (!docs || !docs.length) {
-      tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">尚未登记玉果个人身份证明文件</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">尚未登记玉国个人身份证明文件</td></tr>';
       return;
     }
     var html = "";
@@ -2059,7 +2059,7 @@ var JITAdmin = (function() {
     tbody.querySelectorAll(".wallet-doc-del").forEach(function(b) {
       b.addEventListener("click", function() {
         var docNo = this.getAttribute("data-doc");
-        if (!window.confirm("确定删除玉果个人身份证明文件 " + docNo + " 吗？")) return;
+        if (!window.confirm("确定删除玉国个人身份证明文件 " + docNo + " 吗？")) return;
         JITApi.walletAdminDocDelete(docNo).then(function() {
           _showToast("已删除");
           loadWalletDocs();
@@ -2090,7 +2090,7 @@ var JITAdmin = (function() {
     var docNo = (docNoEl.value || "").trim();
     var pw = pwEl.value || "";
     var holder = (holderEl.value || "").trim();
-    if (!docNo) { _showToast("请输入玉果个人身份证明文件号码"); return; }
+    if (!docNo) { _showToast("请输入玉国个人身份证明文件号码"); return; }
     var exists = _walletDocsData.some(function(d) { return d.docNo === docNo; });
     if (!exists && pw.length < 4) { _showToast("新增文件时使用密码至少 4 位"); return; }
     if (exists && pw && pw.length < 4) { _showToast("使用密码至少 4 位"); return; }

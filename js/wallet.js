@@ -1,7 +1,7 @@
 // ============================================================
 // 玉国虚拟个人钱包（工作台首页大屏）
 // - 玉币为玉国虚拟国度内的虚构虚拟币（1 玉币 = 10 元人民币仅作站内换算展示，非真实货币）
-// - 未绑定「玉果个人身份证明文件号码 + 使用密码」的用户首次进入会自动弹出绑定窗口
+// - 未绑定「玉国个人身份证明文件号码 + 使用密码」的用户首次进入会自动弹出绑定窗口
 // - 充值按钮：打开在线客服并预填充值咨询内容（由客服在后台调整余额）
 // ============================================================
 (function () {
@@ -68,7 +68,7 @@
         idEl.innerHTML = '<span>已绑定：</span>' + esc(data.docNoMasked || "-") +
           (data.holderName ? '（' + esc(data.holderName) + '）' : '');
       } else {
-        idEl.textContent = "尚未绑定玉果个人身份证明";
+        idEl.textContent = "尚未绑定玉国个人身份证明";
       }
     }
 
@@ -172,8 +172,8 @@
     function fail(msg) {
       if (errEl) { errEl.textContent = msg; errEl.style.display = "block"; }
     }
-    if (!docNo) { fail("请输入玉果个人身份证明文件号码"); docNoEl.focus(); return; }
-    if (!pw) { fail("请输入玉果个人身份证明文件使用密码"); pwEl.focus(); return; }
+    if (!docNo) { fail("请输入玉国个人身份证明文件号码"); docNoEl.focus(); return; }
+    if (!pw) { fail("请输入玉国个人身份证明文件使用密码"); pwEl.focus(); return; }
     if (btn.disabled) return;
     if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
     btn.disabled = true;
@@ -211,7 +211,7 @@
   // ---------- 充值：联系在线客服 ----------
   function openRecharge() {
     if (!_state.bound) {
-      openBindModal("请先绑定玉果个人身份证明后再充值");
+      openBindModal("请先绑定玉国个人身份证明后再充值");
       return;
     }
     var csBtn = $("topbarCustomerService");
