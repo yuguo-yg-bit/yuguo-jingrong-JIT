@@ -1376,8 +1376,10 @@ var JITAdmin = (function() {
         if (c.body.indexOf("[IMG]") === 0) {
           html += '<div><img src="' + _escapeHtml(encodeURI(c.body.replace("[IMG]", ""))) + '" style="max-width:200px;max-height:200px;border-radius:8px;cursor:pointer;" onclick="JITAdmin._previewImage(this.src)"></div>';
         } else if (c.body.indexOf("[VOUCHER]") === 0) {
-          var vNum = c.body.replace("[VOUCHER]", "").trim();
-          html += '<div><a href="javascript:void(0)" onclick="JITAdmin._openVoucherFromChat(\'' + vNum + '\')" style="color:#0366d6;text-decoration:underline;">📋 查看凭证 #' + vNum + '</a></div>';
+          var vNumRaw = String(c.body.replace("[VOUCHER]", "")).trim();
+          // 只允许凭证编号类字符进入内联事件，显示文本做 HTML 转义，杜绝消息内容注入脚本
+          var vNum = vNumRaw.replace(/[^0-9A-Za-z_-]/g, "").slice(0, 40);
+          html += '<div><a href="javascript:void(0)" onclick="JITAdmin._openVoucherFromChat(\'' + vNum + '\')" style="color:#0366d6;text-decoration:underline;">📋 查看凭证 #' + _escapeHtml(vNumRaw) + '</a></div>';
         } else {
           html += '<div>' + _escapeHtml(c.body) + '</div>';
         }

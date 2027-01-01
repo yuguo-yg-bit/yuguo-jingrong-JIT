@@ -17,21 +17,11 @@
   });
   var MAINTENANCE_PAGES = CFG.MAINTENANCE_PAGES || ["work", "community", "farm", "admin"];
 
-  // ===== 后门（维护/地区限制的例外通道） =====
-  // 访问任意页面时 URL 里带上 27015150111dev/ssJGF 即放行，并在本机记住；
-  // 例：/login.html/27015150111dev/ssJGF、/?27015150111dev/ssJGF、/#27015150111dev/ssJGF
-  var DEV_SECRET = "27015150111dev/ssJGF";
+  // 维护/地区限制的本机放行开关：只认浏览器本机的 localStorage（jit_gate_bypass=1）。
+  // 不再在 URL 中内置任何密钥，避免前端公开源码泄露口令；需要临时放行时在控制台设置该键即可。
   var BYPASS_KEY = "jit_gate_bypass";
-  function hasDevSecret() {
-    try {
-      return (location.pathname + location.search + location.hash).indexOf(DEV_SECRET) > -1;
-    } catch (e) { return false; }
-  }
   function isBypass() {
     try { return localStorage.getItem(BYPASS_KEY) === "1"; } catch (e) { return false; }
-  }
-  function enableBypass() {
-    try { localStorage.setItem(BYPASS_KEY, "1"); } catch (e) {}
   }
 
   // 当前页面标识：work / community / farm / admin / login / index
@@ -238,8 +228,7 @@
   function boot() {
     // 维护与地区限制全部关闭时，不做任何拦截（也不发地区查询请求）
     if (!MAINTENANCE && BLOCKED_COUNTRIES.length === 0) return;
-    // 后门优先：带密钥或本机已放行 → 完全不拦截
-    if (hasDevSecret()) enableBypass();
+    // 本机已放行 → 完全不拦截
     if (isBypass()) {
       window.__SITE_GATE_BYPASS__ = true;
       return;
