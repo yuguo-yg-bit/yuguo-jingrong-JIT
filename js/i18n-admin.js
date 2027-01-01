@@ -180,7 +180,10 @@ window.JIT_I18N_EXTEND_D = {
   "或自定义：如 4.5": ["Or custom: e.g. 4.5","またはカスタム：例 4.5"],
   "请填写不通过原因，将显示给用户": ["Enter the rejection reason; it will be shown to the user","却下理由を入力してください。ユーザーに表示されます"],
   "请输入积分数": ["Enter points amount","ポイント数を入力してください"],
-  "如：活动赠送 / 违规扣除": ["e.g. event reward / violation deduction","例：イベント付与 / 違反控除"]
+  "如：活动赠送 / 违规扣除": ["e.g. event reward / violation deduction","例：イベント付与 / 違反控除"],
+  "💳 玉币钱包": ["💳 Yuguo Coin Wallet","💳 玉幣ウォレット"],
+  "💳 玉国虚拟个人钱包 · 余额管理": ["💳 Yuguo Virtual Personal Wallet · Balance","💳 玉国仮想パーソナルウォレット・残高管理"],
+  "🪪 玉果个人身份证明文件登记": ["🪪 Yuguo Personal ID Document Registry","🪪 玉果個人身分証明書登録"]
 };
 if (window.JIT_I18N && window.JIT_I18N.extendD) {
   window.JIT_I18N.extendD(window.JIT_I18N_EXTEND_D);

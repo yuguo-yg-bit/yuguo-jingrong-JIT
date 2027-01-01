@@ -2061,6 +2061,28 @@ var JITApi = (function() {
     checkBind: function(username, email) {
       return _tursoCall("/oauth/email/check-bind", { email: email });
     },
+    // ===== 玉国虚拟个人钱包（玉币为虚构虚拟币，1 玉币 = 10 元人民币仅作站内换算展示） =====
+    walletInfo: function() {
+      return _tursoCall("/wallet/info", {});
+    },
+    walletBind: function(docNo, docPassword) {
+      return _tursoCall("/wallet/bind", { docNo: docNo, docPassword: docPassword });
+    },
+    walletAdminList: function() {
+      return _tursoCall("/wallet/admin/list", {});
+    },
+    walletAdminAdjust: function(username, amount, reason) {
+      return _tursoCall("/wallet/admin/adjust", { username: username, amount: amount, reason: reason || "" });
+    },
+    walletAdminDocs: function() {
+      return _tursoCall("/wallet/admin/docs/list", {});
+    },
+    walletAdminDocSave: function(docNo, docPassword, holderName) {
+      return _tursoCall("/wallet/admin/docs/save", { docNo: docNo, docPassword: docPassword || "", holderName: holderName == null ? "" : holderName });
+    },
+    walletAdminDocDelete: function(docNo) {
+      return _tursoCall("/wallet/admin/docs/delete", { docNo: docNo });
+    },
     // ===== 账号设置（切换账号/换绑邮箱/注销） =====
     accountInfo: function() {
       return _tursoCall("/account/info", {});

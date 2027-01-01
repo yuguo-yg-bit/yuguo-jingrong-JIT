@@ -17,8 +17,8 @@
 <script src="js/site-gate.js?v=1.0.3" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
-<script src="js/i18n.js?v=1.5.1" defer></script>
-<script src="js/i18n-admin.js?v=1.0.0" defer></script>
+<script src="js/i18n.js?v=1.5.2" defer></script>
+<script src="js/i18n-admin.js?v=1.0.1" defer></script>
 </head>
 <body>
 <div class="admin-layout" id="adminLayout" style="display:none;">
@@ -34,6 +34,7 @@
       <a class="admin-nav-item" data-tab="users">👥 用户管理</a>
       <a class="admin-nav-item" data-tab="superadmin">⚡ 超级管理</a>
       <a class="admin-nav-item" data-tab="points">🏆 积分管理</a>
+      <a class="admin-nav-item" data-tab="wallet">💳 玉币钱包</a>
       <a class="admin-nav-item" data-tab="blacklist">🚫 黑名单</a>
       <a class="admin-nav-item" data-tab="urgentBl">⚡ 加急黑名单</a>
       <a class="admin-nav-item" data-tab="notifications">🔔 通知管理</a>
@@ -268,6 +269,60 @@
         </div>
         <div class="admin-card-footer">
           <button class="btn btn-approve" id="btnRefreshPoints">🔄 刷新积分列表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-tab" id="tabWallet">
+      <div class="admin-card">
+        <div class="admin-card-header">
+          <h3>💳 玉国虚拟个人钱包 · 余额管理</h3>
+          <p class="admin-card-desc">玉币为玉国虚拟国度内的虚构虚拟币，<b>1 玉币 = 10 元人民币</b> 仅作站内换算展示，非真实货币。用户点击「充值」联系客服后，由管理员在此处为其增加玉币余额。</p>
+        </div>
+        <div class="admin-card-body">
+          <table class="admin-table" style="margin-top:0;">
+            <thead>
+              <tr><th>用户</th><th>玉果个人身份证明文件号码</th><th>持有人</th><th>玉币余额</th><th>≈ 人民币（虚构）</th><th>绑定时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="walletList">
+              <tr><td colspan="7" class="loading-cell">点击「刷新钱包」加载...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="admin-card-footer">
+          <button class="btn btn-approve" id="btnRefreshWallet">🔄 刷新钱包</button>
+        </div>
+      </div>
+
+      <div class="admin-card" style="margin-top:20px;">
+        <div class="admin-card-header">
+          <h3>🪪 玉果个人身份证明文件登记</h3>
+          <p class="admin-card-desc">用户首次进入工作台需绑定「玉果个人身份证明文件号码 + 使用密码」。在此登记文件号码与使用密码后，用户才能完成绑定。已存在的文件号码再次保存表示更新持有人姓名 / 重置使用密码。</p>
+        </div>
+        <div class="admin-card-body">
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">
+            <div class="form-group" style="margin:0;min-width:200px;">
+              <label class="form-label">玉果个人身份证明文件号码 <span class="required">*</span></label>
+              <input type="text" class="form-input" id="walletDocNoInput" placeholder="如：YG2026000001" autocomplete="off">
+            </div>
+            <div class="form-group" style="margin:0;min-width:180px;">
+              <label class="form-label">使用密码 <span class="required">*</span></label>
+              <input type="text" class="form-input" id="walletDocPwInput" placeholder="新增时必填，更新时选填（重置密码）" autocomplete="off">
+            </div>
+            <div class="form-group" style="margin:0;min-width:160px;">
+              <label class="form-label">持有人姓名（选填）</label>
+              <input type="text" class="form-input" id="walletDocHolderInput" placeholder="选填" autocomplete="off">
+            </div>
+            <button class="btn btn-approve" id="btnWalletDocSave" style="height:40px;">💾 保存文件</button>
+          </div>
+          <table class="admin-table" style="margin-top:0;">
+            <thead>
+              <tr><th>文件号码</th><th>持有人</th><th>绑定用户</th><th>绑定时间</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="walletDocList">
+              <tr><td colspan="6" class="loading-cell">点击「刷新钱包」加载...</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -1242,6 +1297,31 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="walletAdjustOverlay">
+  <div class="review-modal" style="max-width:420px;">
+    <div class="review-modal-header">
+      <h3 id="walletAdjustTitle">调整玉币余额</h3>
+      <button class="modal-close" id="btnWalletAdjustClose">&times;</button>
+    </div>
+    <div class="review-modal-body">
+      <div id="walletAdjustInfo" style="margin-bottom:14px;padding:10px 12px;background:rgba(212,168,83,0.08);border-radius:8px;font-size:13px;line-height:1.7;"></div>
+      <div class="form-group">
+        <label class="form-label">玉币数量（正数充值，负数扣减；1 玉币 = 10 元，仅虚构换算）</label>
+        <input type="number" class="form-input" id="walletAdjustValue" step="0.01" placeholder="如：100 表示 +100 玉币，-10 表示扣减 10 玉币">
+      </div>
+      <div class="form-group">
+        <label class="form-label">操作原因 <span style="color:var(--text-muted);font-size:12px;">（选填，记录到玉币明细）</span></label>
+        <input type="text" class="form-input" id="walletAdjustReason" placeholder="如：客服充值 / 活动赠送 / 修正">
+      </div>
+    </div>
+    <div class="review-modal-footer">
+      <div class="review-actions">
+        <button class="btn btn-approve" id="btnWalletAdjustConfirm">确认操作</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="pointsOpOverlay">
   <div class="review-modal" style="max-width:420px;">
     <div class="review-modal-header">
@@ -1316,9 +1396,9 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.2"></script>
-<script src="js/api.js?v=3.7.5"></script>
+<script src="js/api.js?v=3.7.6"></script>
 <script src="js/points.js?v=3.6.3"></script>
 <script src="js/lottery.js?v=3.5.2"></script>
-<script src="js/admin-main.js?v=3.6.3"></script>
+<script src="js/admin-main.js?v=3.6.4"></script>
 </body>
 </html>

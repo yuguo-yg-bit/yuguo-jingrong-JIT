@@ -1928,6 +1928,188 @@ var JITAdmin = (function() {
     });
   };
 
+  // ===== 玉币钱包管理（玉币为虚构虚拟币，1 玉币 = 10 元仅作站内换算展示） =====
+  var _walletListData = [];
+  var _walletDocsData = [];
+  var _walletAdjustTarget = null;
+
+  var _fmtCoin = function(n) {
+    var v = Number(n);
+    if (!isFinite(v)) return "0";
+    return String(Math.round(v * 100) / 100);
+  };
+  var _fmtTime = function(s) {
+    var t = String(s || "").replace("T", " ").slice(0, 16);
+    return t || "—";
+  };
+
+  var _renderWalletList = function(list) {
+    var tbody = document.getElementById("walletList");
+    if (!tbody) return;
+    if (!list || !list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">暂无已绑定钱包的用户</td></tr>';
+      return;
+    }
+    var html = "";
+    list.forEach(function(w) {
+      html += '<tr>';
+      html += '<td style="font-weight:600;">' + _escapeHtml(w.userId) + '</td>';
+      html += '<td>' + _escapeHtml(w.docNo) + '</td>';
+      html += '<td>' + _escapeHtml(w.holderName || "—") + '</td>';
+      html += '<td><span style="font-size:16px;font-weight:700;color:#ffd54f;">' + _fmtCoin(w.balance) + '</span> 玉币</td>';
+      html += '<td style="color:#9fb3c8;">≈ ¥' + _fmtCoin(w.rmb) + '（虚构）</td>';
+      html += '<td style="font-size:12px;color:#8b949e;">' + _escapeHtml(_fmtTime(w.boundAt)) + '</td>';
+      html += '<td style="white-space:nowrap;">';
+      html += '<button class="action-btn wallet-btn-recharge" data-user="' + _escapeHtml(w.userId) + '" style="margin:2px;border-color:#4caf50;color:#4caf50;background:rgba(76,175,80,0.15);">➕ 充值</button>';
+      html += '<button class="action-btn wallet-btn-deduct" data-user="' + _escapeHtml(w.userId) + '" style="margin:2px;border-color:#ff9800;color:#ff9800;background:rgba(255,152,0,0.12);">➖ 扣减</button>';
+      html += '</td></tr>';
+    });
+    tbody.innerHTML = html;
+    tbody.querySelectorAll(".wallet-btn-recharge").forEach(function(b) {
+      b.addEventListener("click", function() { _openWalletAdjust(this.getAttribute("data-user"), "add"); });
+    });
+    tbody.querySelectorAll(".wallet-btn-deduct").forEach(function(b) {
+      b.addEventListener("click", function() { _openWalletAdjust(this.getAttribute("data-user"), "deduct"); });
+    });
+  };
+
+  var loadWalletList = function() {
+    var tbody = document.getElementById("walletList");
+    if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">' + (window._JIT_LOADING_HTML || "加载中...") + '</td></tr>';
+    if (typeof JITApi === "undefined" || !JITApi.walletAdminList) return;
+    JITApi.walletAdminList().then(function(res) {
+      _walletListData = (res && res.wallets) || [];
+      _renderWalletList(_walletListData);
+    }).catch(function(err) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="loading-cell">加载失败: ' + _escapeHtml(err.message || "") + '</td></tr>';
+    });
+  };
+
+  var _openWalletAdjust = function(username, mode) {
+    var w = null;
+    _walletListData.forEach(function(x) { if (x.userId === username) w = x; });
+    _walletAdjustTarget = { username: username, mode: mode };
+    var overlay = document.getElementById("walletAdjustOverlay");
+    if (!overlay) return;
+    document.getElementById("walletAdjustTitle").textContent = mode === "deduct" ? "➖ 扣减玉币" : "➕ 充值玉币";
+    document.getElementById("walletAdjustInfo").innerHTML =
+      "用户：<b>" + _escapeHtml(username) + "</b><br>当前余额：<b style='color:#ffd54f;'>" + _fmtCoin(w ? w.balance : 0) +
+      "</b> 玉币（≈ ¥" + _fmtCoin(w ? w.rmb : 0) + "，虚构换算）";
+    var input = document.getElementById("walletAdjustValue");
+    input.value = "";
+    input.placeholder = mode === "deduct" ? "要扣减的玉币数量（如 10）" : "要充值的玉币数量（如 100）";
+    var reason = document.getElementById("walletAdjustReason");
+    reason.value = "";
+    reason.placeholder = mode === "deduct" ? "如：客服扣减 / 修正" : "如：客服充值";
+    overlay.classList.add("active");
+    setTimeout(function() { input.focus(); }, 100);
+  };
+
+  var _closeWalletAdjust = function() {
+    var overlay = document.getElementById("walletAdjustOverlay");
+    if (overlay) overlay.classList.remove("active");
+    _walletAdjustTarget = null;
+  };
+
+  var _confirmWalletAdjust = function() {
+    if (!_walletAdjustTarget) return;
+    var raw = parseFloat(document.getElementById("walletAdjustValue").value);
+    var reason = (document.getElementById("walletAdjustReason").value || "").trim();
+    var btn = document.getElementById("btnWalletAdjustConfirm");
+    if (!isFinite(raw) || raw <= 0) { _showToast("请输入大于 0 的玉币数量"); return; }
+    var amount = _walletAdjustTarget.mode === "deduct" ? -raw : raw;
+    var targetUser = _walletAdjustTarget.username;
+    if (btn) btn.disabled = true;
+    JITApi.walletAdminAdjust(targetUser, amount, reason || (amount > 0 ? "客服充值" : "管理员扣减")).then(function() {
+      _showToast(amount > 0 ? "充值成功" : "扣减成功");
+      _closeWalletAdjust();
+      loadWalletList();
+    }).catch(function(err) {
+      _showToast("操作失败: " + (err.message || ""));
+    }).finally(function() {
+      if (btn) btn.disabled = false;
+    });
+  };
+
+  var _renderWalletDocs = function(docs) {
+    var tbody = document.getElementById("walletDocList");
+    if (!tbody) return;
+    if (!docs || !docs.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">尚未登记玉果个人身份证明文件</td></tr>';
+      return;
+    }
+    var html = "";
+    docs.forEach(function(d) {
+      var bound = !!d.boundUserId;
+      html += '<tr>';
+      html += '<td style="font-weight:600;">' + _escapeHtml(d.docNo) + '</td>';
+      html += '<td>' + _escapeHtml(d.holderName || "—") + '</td>';
+      html += '<td>' + (bound ? _escapeHtml(d.boundUserId) : '<span style="color:#8b949e;">未绑定</span>') + '</td>';
+      html += '<td style="font-size:12px;color:#8b949e;">' + (bound ? _escapeHtml(_fmtTime(d.boundAt)) : "—") + '</td>';
+      html += '<td>' + (bound ? '<span class="status-badge approved">已绑定</span>' : '<span class="status-badge pending">待绑定</span>') + '</td>';
+      html += '<td style="white-space:nowrap;">';
+      if (!bound) {
+        html += '<button class="action-btn wallet-doc-del" data-doc="' + _escapeHtml(d.docNo) + '" style="margin:2px;border-color:#f44336;color:#f44336;background:rgba(244,67,54,0.12);">🗑 删除</button>';
+      } else {
+        html += '<span style="font-size:12px;color:#8b949e;">已绑定不可删除</span>';
+      }
+      html += '</td></tr>';
+    });
+    tbody.innerHTML = html;
+    tbody.querySelectorAll(".wallet-doc-del").forEach(function(b) {
+      b.addEventListener("click", function() {
+        var docNo = this.getAttribute("data-doc");
+        if (!window.confirm("确定删除玉果个人身份证明文件 " + docNo + " 吗？")) return;
+        JITApi.walletAdminDocDelete(docNo).then(function() {
+          _showToast("已删除");
+          loadWalletDocs();
+        }).catch(function(err) {
+          _showToast("删除失败: " + (err.message || ""));
+        });
+      });
+    });
+  };
+
+  var loadWalletDocs = function() {
+    var tbody = document.getElementById("walletDocList");
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">' + (window._JIT_LOADING_HTML || "加载中...") + '</td></tr>';
+    if (typeof JITApi === "undefined" || !JITApi.walletAdminDocs) return;
+    JITApi.walletAdminDocs().then(function(res) {
+      _walletDocsData = (res && res.docs) || [];
+      _renderWalletDocs(_walletDocsData);
+    }).catch(function(err) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">加载失败: ' + _escapeHtml(err.message || "") + '</td></tr>';
+    });
+  };
+
+  var _saveWalletDoc = function() {
+    var docNoEl = document.getElementById("walletDocNoInput");
+    var pwEl = document.getElementById("walletDocPwInput");
+    var holderEl = document.getElementById("walletDocHolderInput");
+    if (!docNoEl || !pwEl || !holderEl) return;
+    var docNo = (docNoEl.value || "").trim();
+    var pw = pwEl.value || "";
+    var holder = (holderEl.value || "").trim();
+    if (!docNo) { _showToast("请输入玉果个人身份证明文件号码"); return; }
+    var exists = _walletDocsData.some(function(d) { return d.docNo === docNo; });
+    if (!exists && pw.length < 4) { _showToast("新增文件时使用密码至少 4 位"); return; }
+    if (exists && pw && pw.length < 4) { _showToast("使用密码至少 4 位"); return; }
+    if (exists && !pw && !holder) { _showToast("请填写使用密码或持有人姓名"); return; }
+    var btn = document.getElementById("btnWalletDocSave");
+    if (btn) btn.disabled = true;
+    JITApi.walletAdminDocSave(docNo, pw, holder).then(function(res) {
+      _showToast(res && res.updated ? "已更新文件" : "已新增文件");
+      docNoEl.value = "";
+      pwEl.value = "";
+      holderEl.value = "";
+      loadWalletDocs();
+    }).catch(function(err) {
+      _showToast("保存失败: " + (err.message || ""));
+    }).finally(function() {
+      if (btn) btn.disabled = false;
+    });
+  };
+
   var loadSettings = function() {
     document.getElementById("settingPerPage").value = localStorage.getItem("jit_per_page") || "10";
     document.getElementById("settingRefreshInterval").value = localStorage.getItem("jit_refresh_interval") || "10";
@@ -2036,6 +2218,7 @@ var JITAdmin = (function() {
     users: function() { loadUsers(); },
     superadmin: function() { initSuperAdmin(); },
     points: function() { loadPointsList(); },
+    wallet: function() { loadWalletList(); loadWalletDocs(); },
     blacklist: function() { loadBlacklist(); },
     urgentBl: function() { loadUrgentBlacklist(); },
     notifications: function() { loadNotifications(); },
@@ -2395,6 +2578,22 @@ var JITAdmin = (function() {
     if (pointsOpOverlay) {
       pointsOpOverlay.addEventListener("click", function(e) {
         if (e.target === this) _closePointsOp();
+      });
+    }
+
+    // 玉币钱包事件
+    var btnRefreshWallet = document.getElementById("btnRefreshWallet");
+    if (btnRefreshWallet) btnRefreshWallet.addEventListener("click", function() { loadWalletList(); loadWalletDocs(); });
+    var btnWalletDocSave = document.getElementById("btnWalletDocSave");
+    if (btnWalletDocSave) btnWalletDocSave.addEventListener("click", _saveWalletDoc);
+    var btnWalletAdjustClose = document.getElementById("btnWalletAdjustClose");
+    if (btnWalletAdjustClose) btnWalletAdjustClose.addEventListener("click", _closeWalletAdjust);
+    var btnWalletAdjustConfirm = document.getElementById("btnWalletAdjustConfirm");
+    if (btnWalletAdjustConfirm) btnWalletAdjustConfirm.addEventListener("click", _confirmWalletAdjust);
+    var walletAdjustOverlay = document.getElementById("walletAdjustOverlay");
+    if (walletAdjustOverlay) {
+      walletAdjustOverlay.addEventListener("click", function(e) {
+        if (e.target === this) _closeWalletAdjust();
       });
     }
 

@@ -26,8 +26,8 @@
     return "";
   })();
   var LANG_PACK_URLS = {
-    pl: "js/i18n-pl-extra.js?v=1.1.0",
-    da: "js/i18n-da-extra.js?v=1.1.0"
+    pl: "js/i18n-pl-extra.js?v=1.1.1",
+    da: "js/i18n-da-extra.js?v=1.1.1"
   };
   var _langPackLoaded = {};
 
@@ -137,6 +137,36 @@
     "我的积分": ["My Points", "マイポイント"],
     "抽奖券": ["Draw Tickets", "抽選券"],
     "会员等级": ["Membership Level", "会員ランク"],
+    // ===== 玉国虚拟个人钱包（玉币为虚构虚拟币，1 玉币 = 10 元仅作站内换算展示） =====
+    "💳 玉国个人钱包": ["💳 Yuguo Personal Wallet", "💳 玉国パーソナルウォレット"],
+    "未绑定": ["Not bound", "未連携"],
+    "已绑定": ["Bound", "連携済み"],
+    "玉币": ["Yuguo Coin", "玉幣"],
+    "人民币": ["CNY", "人民元"],
+    "虚拟币，仅用于玉国虚拟国度，非真实人民币（1 玉币 = 10 元）": ["Virtual currency for the Yuguo virtual nation only — not real RMB (1 Yuguo Coin = ¥10)", "仮想通貨（玉国仮想国家内のみ有効、実在の人民元ではありません。1玉幣＝10元）"],
+    "尚未绑定玉果个人身份证明": ["Yuguo personal ID not bound yet", "玉果個人身分証明書が未連携です"],
+    "充值": ["Top Up", "チャージ"],
+    "绑定身份": ["Bind Identity", "身分証明を連携"],
+    "明细": ["History", "明細"],
+    "玉币明细": ["Yuguo Coin History", "玉幣明細"],
+    "绑定玉果个人身份证明": ["Bind Yuguo Personal ID", "玉果個人身分証明書を連携"],
+    "在玉国虚拟国度中，需要两种凭证证明个人身份：": ["In the Yuguo virtual nation, two credentials are required to prove your identity:", "玉国仮想国家では、身分を証明するために2つの証明書が必要です："],
+    "玉果个人身份证明文件号码": ["Yuguo Personal ID Document Number", "玉果個人身分証明書番号"],
+    "玉果个人身份证明文件使用密码": ["Yuguo Personal ID Document Password", "玉果個人身分証明書パスワード"],
+    "首次进入请完成绑定，绑定后即可查看和使用您的玉国虚拟个人钱包。": ["Please complete binding on first visit. After binding you can view and use your Yuguo virtual personal wallet.", "初回は連携を完了してください。連携後、玉国仮想パーソナルウォレットを利用できます。"],
+    "确认绑定": ["Confirm Binding", "連携を確認"],
+    "绑定中...": ["Binding...", "連携中..."],
+    "绑定": ["Bind", "連携"],
+    "请输入玉果个人身份证明文件号码": ["Enter your Yuguo personal ID document number", "玉果個人身分証明書番号を入力してください"],
+    "请输入玉果个人身份证明文件使用密码": ["Enter your Yuguo personal ID document password", "玉果個人身分証明書パスワードを入力してください"],
+    "请先绑定玉果个人身份证明后再充值": ["Please bind your Yuguo personal ID before topping up", "チャージの前に玉果個人身分証明書を連携してください"],
+    "已绑定：": ["Bound: ", "連携済み："],
+    "暂无玉币明细": ["No Yuguo Coin history yet", "玉幣明細はまだありません"],
+    "余额调整": ["Balance adjustment", "残高調整"],
+    "绑定成功，玉国个人钱包已开通": ["Bound successfully. Your Yuguo personal wallet is now active.", "連携完了。玉国パーソナルウォレットが開設されました。"],
+    "已为您打开在线客服，发送消息即可联系客服充值": ["Online support is open — send a message to top up.", "オンラインサポートを開きました。メッセージを送信してチャージを依頼してください。"],
+    "请输入身份证明文件号码": ["Enter your ID document number", "身分証明書番号を入力してください"],
+    "请输入身份证明文件使用密码": ["Enter your ID document password", "身分証明書パスワードを入力してください"],
     "添加凭证": ["Add Voucher", "証憑を追加"],
     "🛒 添加线上购物": ["🛒 Add Online Shopping", "🛒 オンライン購入を追加"],
     "🎁 大额电器补贴": ["🎁 Large Appliance Subsidy", "🎁 大型家電補助"],
