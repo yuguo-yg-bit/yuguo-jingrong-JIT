@@ -394,7 +394,7 @@
 }
 </style>
 <link rel="stylesheet" href="css/emoji.css?v=1.0.0">
-<script src="js/site-gate.js?v=1.0.4" defer></script>
+<script src="js/site-gate.js?v=1.0.5" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
 <script src="js/i18n.js?v=1.5.4" defer></script>
@@ -1716,11 +1716,11 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.7" defer></script>
+<script src="js/api.js?v=3.7.8" defer></script>
 <script src="js/points.js?v=3.6.3" defer></script>
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
-<script src="js/app.js?v=3.6.4" defer></script>
+<script src="js/app.js?v=3.6.5" defer></script>
 <script src="js/wallet.js?v=1.2.0" defer></script>
 <script src="js/community-loader.js?v=3.5.3" defer></script>
 <script>
@@ -1826,7 +1826,7 @@
 
     // 个人中心 / 社区：脚本与片段均按需懒加载（局部骨架屏已内置，不再整屏遮挡）
     if ((pageName === 'profile' || pageName === 'community') && window.JITCommunityLoader) {
-      ensureScript('js/community.js?v=3.6.2', 'JITCommunity').then(function() {
+      ensureScript('js/community.js?v=3.6.3', 'JITCommunity').then(function() {
         return window.JITCommunityLoader.mount();
       }).catch(function() {
         var mount = document.getElementById(pageName === 'profile' ? 'profileMount' : 'communityMount');
