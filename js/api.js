@@ -41,13 +41,41 @@ var JITApi = (function() {
       return Promise.reject(new Error("当前环境不支持哈希计算"));
     }
   };
-  var FETCH_TIMEOUT_MS = 12000;
-  var _fetchWithTimeout = function(url, options, timeoutMs) {
+  var FETCH_TIMEOUT_MS = 25000;
+  // Hostless 免费实例在重启窗口会返回 Hostless 网关的 HTML 404/502/503/504（请求未到达应用），
+  // 这类失败可以安全重发；网络层连接失败同理。写操作重发也不会重复执行（请求未到应用）。
+  var _GW_RETRY_MAX = 3;
+  var _GW_RETRY_DELAY_MS = 1200;
+  var _isGatewayDownResponse = function(res) {
+    try {
+      if (!res || [404, 502, 503, 504].indexOf(res.status) === -1) return false;
+      var ct = String(res.headers.get("content-type") || "").toLowerCase();
+      return ct.indexOf("application/json") === -1;
+    } catch (e) { return false; }
+  };
+  var _fetchWithTimeout = function(url, options, timeoutMs, _attempt) {
+    var attempt = _attempt || 1;
     var ms = timeoutMs || FETCH_TIMEOUT_MS;
     var controller = new AbortController();
     var timer = setTimeout(function() { controller.abort(); }, ms);
     var opts = Object.assign({ credentials: "include" }, options, { signal: controller.signal });
-    return fetch(url, opts).finally(function() { clearTimeout(timer); });
+    return fetch(url, opts).then(function(res) {
+      clearTimeout(timer);
+      if (_isGatewayDownResponse(res) && attempt < _GW_RETRY_MAX) {
+        try { if (res.body && typeof res.body.cancel === "function") res.body.cancel().catch(function(){}); } catch (e) {}
+        return new Promise(function(resolve) { setTimeout(resolve, _GW_RETRY_DELAY_MS * attempt); })
+          .then(function() { return _fetchWithTimeout(url, options, timeoutMs, attempt + 1); });
+      }
+      return res;
+    }, function(err) {
+      clearTimeout(timer);
+      // 只有网络层失败可安全重试；超时/主动中止（AbortError）不重试，避免重复提交
+      if (attempt < _GW_RETRY_MAX && err && err.name !== "AbortError") {
+        return new Promise(function(resolve) { setTimeout(resolve, _GW_RETRY_DELAY_MS * attempt); })
+          .then(function() { return _fetchWithTimeout(url, options, timeoutMs, attempt + 1); });
+      }
+      throw err;
+    });
   };
 
   // ========== 60 秒动作令牌 + 请求签名（安全升级） ==========
