@@ -24,10 +24,11 @@ var JITApi = (function() {
     } catch(e) { return ""; }
   };
   var _sessionToken = function() {
-    // 仅兼容旧版本遗留的请求头令牌；新登录不再写入 localStorage
+    // 会话令牌存 sessionStorage（随标签页关闭清除），并保留 localStorage 旧版兼容。
+    // 跨站第三方 Cookie 会被部分浏览器拦截，因此请求头令牌是主要的会话通道。
     try {
-      if (window.__JIT_ADMIN_SESSION__) return localStorage.getItem("jit_admin_token") || "";
-      return localStorage.getItem("jit_session_token") || "";
+      var k = window.__JIT_ADMIN_SESSION__ ? "jit_admin_token" : "jit_session_token";
+      return sessionStorage.getItem(k) || localStorage.getItem(k) || "";
     } catch(e) { return ""; }
   };
   var _hasSession = function() { return !!_sessionToken() || !!_userMarker(); };
@@ -366,6 +367,8 @@ var JITApi = (function() {
     return _ensureActionToken(!!isRetry).then(function(act) {
       return _buildActionEnvelope(act, action, body).then(function(env) {
         var headers = { "Content-Type": "application/json", "X-Session-Kind": _sessionKind() };
+        var sessTok = _sessionToken();
+        if (sessTok) headers["X-Session-Token"] = sessTok;
         if (cacheEntry && cacheEntry.etag) headers["If-None-Match"] = cacheEntry.etag;
         return _fetchWithTimeout(_tursoProxy + endpoint, {
           method: "POST",
@@ -1257,19 +1260,30 @@ var JITApi = (function() {
         localStorage.removeItem("jit_admin_token_expires");
         localStorage.removeItem("jit_admin_attempts");
         localStorage.removeItem("jit_admin_lockout");
+        try {
+          if (res.token) { sessionStorage.setItem("jit_admin_token", String(res.token)); sessionStorage.setItem("jit_admin_token_expires", String(res.expiresAt || "")); }
+          else sessionStorage.removeItem("jit_admin_token");
+        } catch (e) {}
       } else {
         localStorage.setItem("jit_session_user", res.username || "");
         localStorage.setItem("jit_session_role", res.role || "user");
         localStorage.setItem("jit_current_user", res.username || "");
         localStorage.removeItem("jit_session_token");
         localStorage.removeItem("jit_region_restricted");
+        try {
+          if (res.token) { sessionStorage.setItem("jit_session_token", String(res.token)); sessionStorage.setItem("jit_session_token_expires", String(res.expiresAt || "")); }
+          else sessionStorage.removeItem("jit_session_token");
+        } catch (e) {}
       }
     } catch (e) {}
     _resetActionState();
     if (res && res.actionToken) {
       var marker = "";
       try { marker = localStorage.getItem(role === "admin" ? "jit_admin_session_user" : "jit_session_user") || ""; } catch (e) {}
-      _storeActionToken(_actionSid(marker), { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
+      var tok = "";
+      try { tok = _sessionToken(); } catch (e) {}
+      var sid = tok ? ("hdr:" + tok) : _actionSid(marker);
+      _storeActionToken(sid, { token: res.actionToken, expiresAt: res.actionExpiresAt, userHash: res.userHash });
     }
   };
 
@@ -1294,10 +1308,12 @@ var JITApi = (function() {
 
   var _sessionInfo = function(kind) {
     var k = kind || _sessionKind();
+    var headers = { "X-Session-Kind": k };
+    try { var st = _sessionToken(); if (st) headers["X-Session-Token"] = st; } catch (e) {}
     return _fetchWithTimeout(_tursoProxy + "/session/validate", {
       method: "GET",
       credentials: "include",
-      headers: { "X-Session-Kind": k }
+      headers: headers
     }, 10000).then(function(resp) {
       return resp.text().then(function(txt) {
         var d = {};
@@ -1316,8 +1332,10 @@ var JITApi = (function() {
     try {
       if (kind === "admin") {
         ["jit_admin_session_user","jit_admin_session_role","jit_admin_token","jit_admin_token_expires","jit_admin_attempts","jit_admin_lockout"].forEach(function(k) { localStorage.removeItem(k); });
+        try { ["jit_admin_token","jit_admin_token_expires"].forEach(function(k) { sessionStorage.removeItem(k); }); } catch (e) {}
       } else {
         ["jit_session_user","jit_session_role","jit_session_token","jit_current_user","jit_oauth_token","jit_oauth_session","jit_username","jit_region_restricted"].forEach(function(k) { localStorage.removeItem(k); });
+        try { ["jit_session_token","jit_session_token_expires"].forEach(function(k) { sessionStorage.removeItem(k); }); } catch (e) {}
       }
     } catch (e) {}
     _resetActionState();
@@ -1327,7 +1345,7 @@ var JITApi = (function() {
     var kind = (opts && opts.kind) || _sessionKind();
     var headers = { "Content-Type": "application/json", "X-Session-Mode": "cookie", "X-Session-Kind": kind };
     try {
-      var legacy = kind === "admin" ? localStorage.getItem("jit_admin_token") : localStorage.getItem("jit_session_token");
+      var legacy = _sessionToken();
       if (legacy) headers["X-Session-Token"] = legacy;
     } catch (e) {}
     return _fetchWithTimeout(_tursoProxy + "/logout", {
