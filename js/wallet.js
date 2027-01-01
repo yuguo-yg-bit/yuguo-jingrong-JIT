@@ -1,6 +1,8 @@
 // ============================================================
-// 玉国虚拟个人钱包（工作台首页大屏）
-// - 玉币为玉国虚拟国度内的虚构虚拟币（1 玉币 = 10 元人民币仅作站内换算展示，非真实货币）
+// 玉国虚拟个人钱包
+// - 首页大屏展示钱包卡片（点击进入「我的钱包」页）
+// - 侧边栏「我的钱包」独立页面：余额、绑定状态、充值、玉币明细
+// - 1 玉币 = 10 元人民币（站内换算展示）
 // - 未绑定「玉国个人身份证明文件号码 + 使用密码」的用户首次进入会自动弹出绑定窗口
 // - 充值按钮：打开在线客服并预填充值咨询内容（由客服在后台调整余额）
 // ============================================================
@@ -46,22 +48,25 @@
     if (el) el.textContent = text;
   }
 
-  // ---------- 渲染钱包大屏 ----------
+  function setBoundBadge(id, bound) {
+    var badge = $(id);
+    if (!badge) return;
+    badge.textContent = bound ? "已绑定" : "未绑定";
+    badge.classList.toggle("bound", bound);
+  }
+
+  // ---------- 渲染钱包（首页展示卡 + 钱包页） ----------
   function render(data) {
     var bound = !!(data && data.bound);
     _state.bound = bound;
     _state.data = data || null;
     var balance = bound ? (Number(data.balance) || 0) : 0;
     var rmb = bound ? (Number(data.rmb) || 0) : 0;
+
+    // 钱包页
     setText("walletBalanceVal", fmt(balance));
     setText("walletRmbVal", fmt(rmb));
-
-    var badge = $("walletBindBadge");
-    if (badge) {
-      badge.textContent = bound ? "已绑定" : "未绑定";
-      badge.classList.toggle("bound", bound);
-    }
-
+    setBoundBadge("walletBindBadge", bound);
     var idEl = $("walletIdStatus");
     if (idEl) {
       if (bound) {
@@ -71,17 +76,23 @@
         idEl.textContent = "尚未绑定玉国个人身份证明";
       }
     }
-
     var btnBind = $("walletBtnBind");
     if (btnBind) btnBind.hidden = bound;
-    var btnLogs = $("walletBtnLogs");
-    if (btnLogs) btnLogs.hidden = !bound;
-    if (!bound) hideLogs();
-
     var noteEl = $("walletRmbLine");
-    if (noteEl) {
-      // 未绑定时把折算行置灰但仍显示 0，避免误解
-      noteEl.style.opacity = bound ? "1" : "0.55";
+    if (noteEl) noteEl.style.opacity = bound ? "1" : "0.55";
+
+    // 首页展示卡
+    setText("dashWalletBalance", fmt(balance));
+    setText("dashWalletRmb", fmt(rmb));
+    setBoundBadge("dashWalletBadge", bound);
+    var dashId = $("dashWalletId");
+    if (dashId) {
+      if (bound) {
+        dashId.innerHTML = '<span>已绑定：</span>' + esc(data.docNoMasked || "-") +
+          (data.holderName ? '（' + esc(data.holderName) + '）' : '');
+      } else {
+        dashId.textContent = "尚未绑定玉国个人身份证明";
+      }
     }
 
     renderLogs(data && data.logs);
@@ -100,11 +111,13 @@
       var cls = dc >= 0 ? "plus" : "minus";
       var sign = dc >= 0 ? "+" : "-";
       var t = String(item.createdAt || "").replace("T", " ").slice(0, 16);
-      html += '<div class="wallet-log-row">' +
-        '<span class="wallet-log-reason">' + esc(item.reason || "余额调整") + '</span>' +
-        '<span class="wallet-log-time">' + esc(t) + '</span>' +
-        '<span class="wallet-log-amt ' + cls + '">' + sign + fmt(Math.abs(dc) / 100) + '</span>' +
-        '<span class="wallet-log-unit">玉币</span>' +
+      html += '<div class="feed-item">' +
+        '<div class="feed-item-icon" style="background:var(--accent-dim);color:var(--accent);">' + (dc >= 0 ? "＋" : "－") + '</div>' +
+        '<div class="feed-item-body">' +
+          '<div class="feed-item-title">' + esc(item.reason || "余额调整") + '</div>' +
+          '<div class="feed-item-desc">' + esc(t) + '</div>' +
+        '</div>' +
+        '<div class="wallet-log-amt ' + cls + '">' + sign + fmt(Math.abs(dc) / 100) + ' <span style="font-size:11px;font-weight:500;color:var(--text-muted);">玉币</span></div>' +
         '</div>';
     });
     list.innerHTML = html;
@@ -125,14 +138,18 @@
         // 首次进入工作台：未绑定则自动弹出绑定窗口
         setTimeout(function () { openBindModal(); }, 450);
       }
-    }).catch(function (err) {
+    }).catch(function () {
       _state.loading = false;
       // 会话未就绪/网络失败时不强行弹窗，保持界面可用
       if (!silent) {
-        var balEl = $("walletBalanceVal");
-        if (balEl && balEl.textContent === "--") balEl.textContent = "0";
-        var rmbEl = $("walletRmbVal");
-        if (rmbEl && rmbEl.textContent === "--") rmbEl.textContent = "0";
+        ["walletBalanceVal", "dashWalletBalance"].forEach(function (id) {
+          var el = $(id);
+          if (el && el.textContent === "--") el.textContent = "0";
+        });
+        ["walletRmbVal", "dashWalletRmb"].forEach(function (id) {
+          var el = $(id);
+          if (el && el.textContent === "--") el.textContent = "0";
+        });
       }
     });
   }
@@ -195,19 +212,6 @@
     });
   }
 
-  // ---------- 玉币明细 ----------
-  function toggleLogs(forceShow) {
-    var panel = $("walletLogsPanel");
-    if (!panel) return;
-    var willShow = forceShow != null ? forceShow : panel.hidden;
-    panel.hidden = !willShow;
-    if (willShow && _state.data && _state.data.logs) renderLogs(_state.data.logs);
-  }
-  function hideLogs() {
-    var panel = $("walletLogsPanel");
-    if (panel) panel.hidden = true;
-  }
-
   // ---------- 充值：联系在线客服 ----------
   function openRecharge() {
     if (!_state.bound) {
@@ -235,12 +239,6 @@
     var btnBind = $("walletBtnBind");
     if (btnBind) btnBind.addEventListener("click", function () { openBindModal(); });
 
-    var btnLogs = $("walletBtnLogs");
-    if (btnLogs) btnLogs.addEventListener("click", function () { toggleLogs(); });
-
-    var logsClose = $("walletLogsClose");
-    if (logsClose) logsClose.addEventListener("click", function () { toggleLogs(false); });
-
     var bindClose = $("walletBindClose");
     if (bindClose) bindClose.addEventListener("click", closeBindModal);
 
@@ -263,13 +261,22 @@
       }
     });
 
-    // 切回首页时刷新余额（客服充值后回来即可看到）
-    var navDash = $("navDashboard");
-    if (navDash) {
-      navDash.addEventListener("click", function () {
-        loadWallet(true);
+    // 首页钱包展示卡的键盘可达性
+    var hero = $("walletHero");
+    if (hero) {
+      hero.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          if (window.JITShell) window.JITShell.go("wallet");
+        }
       });
     }
+
+    // 切到首页或钱包页时刷新余额（客服充值后回来即可看到）
+    ["navDashboard", "navWallet"].forEach(function (id) {
+      var nav = $(id);
+      if (nav) nav.addEventListener("click", function () { loadWallet(true); });
+    });
   }
 
   function init() {

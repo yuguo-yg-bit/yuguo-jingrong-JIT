@@ -778,4 +778,8 @@ window.JIT_I18N_EXTRA.pl = {
   "绑定成功，玉国个人钱包已开通": "Powiązano pomyślnie. Portfel Yuguo został aktywowany.",
   "请输入身份证明文件号码": "Wpisz numer dowodu",
   "请输入身份证明文件使用密码": "Wpisz hasło dowodu",
+  "玉国个人钱包": "Portfel osobisty Yuguo",
+  "我的钱包": "Mój portfel",
+  "进入钱包 ›": "Otwórz portfel ›",
+  "正在加载…": "Ładowanie…",
 };

@@ -778,4 +778,8 @@ window.JIT_I18N_EXTRA.da = {
   "绑定成功，玉国个人钱包已开通": "Tilknyttet. Din Yuguo-tegnebog er nu aktiv.",
   "请输入身份证明文件号码": "Indtast ID-nummer",
   "请输入身份证明文件使用密码": "Indtast ID-adgangskode",
+  "玉国个人钱包": "Yuguo personlig tegnebog",
+  "我的钱包": "Min tegnebog",
+  "进入钱包 ›": "Åbn tegnebog ›",
+  "正在加载…": "Indlæser…",
 };

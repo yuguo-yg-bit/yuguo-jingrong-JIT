@@ -26,8 +26,8 @@
     return "";
   })();
   var LANG_PACK_URLS = {
-    pl: "js/i18n-pl-extra.js?v=1.1.1",
-    da: "js/i18n-da-extra.js?v=1.1.1"
+    pl: "js/i18n-pl-extra.js?v=1.1.2",
+    da: "js/i18n-da-extra.js?v=1.1.2"
   };
   var _langPackLoaded = {};
 
@@ -163,6 +163,10 @@
     "暂无玉币明细": ["No Yuguo Coin history yet", "玉幣明細はまだありません"],
     "余额调整": ["Balance adjustment", "残高調整"],
     "绑定成功，玉国个人钱包已开通": ["Bound successfully. Your Yuguo personal wallet is now active.", "連携完了。玉国パーソナルウォレットが開設されました。"],
+    "玉国个人钱包": ["Yuguo Personal Wallet", "玉国パーソナルウォレット"],
+    "我的钱包": ["My Wallet", "マイウォレット"],
+    "进入钱包 ›": ["Open Wallet ›", "ウォレットへ ›"],
+    "正在加载…": ["Loading…", "読み込み中…"],
     "已为您打开在线客服，发送消息即可联系客服充值": ["Online support is open — send a message to top up.", "オンラインサポートを開きました。メッセージを送信してチャージを依頼してください。"],
     "请输入身份证明文件号码": ["Enter your ID document number", "身分証明書番号を入力してください"],
     "请输入身份证明文件使用密码": ["Enter your ID document password", "身分証明書パスワードを入力してください"],

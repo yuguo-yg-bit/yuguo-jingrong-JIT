@@ -296,42 +296,39 @@
 .wallet-hero {
   position: relative; overflow: hidden;
   display: flex; align-items: stretch; justify-content: space-between; gap: 20px; flex-wrap: wrap;
-  background: linear-gradient(135deg, rgba(212,168,83,0.16), rgba(88,166,255,0.08) 55%, var(--bg-card));
-  border: 1px solid rgba(212,168,83,0.28);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 22px 24px;
+  padding: 20px 22px;
   margin-bottom: 24px;
+  transition: all var(--transition-fast);
 }
+.wallet-hero.clickable { cursor: pointer; }
+.wallet-hero.clickable:hover { border-color: rgba(88,166,255,0.32); transform: translateY(-1px); }
 .wallet-hero-main { min-width: 220px; flex: 1; }
 .wallet-hero-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
 .wallet-hero-title { font-size: 14px; font-weight: 600; color: var(--text-secondary); letter-spacing: .02em; }
 .wallet-hero-badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(248,81,73,0.14); color: var(--red); border: 1px solid rgba(248,81,73,0.3); }
 .wallet-hero-badge.bound { background: rgba(63,185,80,0.14); color: var(--green); border-color: rgba(63,185,80,0.3); }
 .wallet-hero-balance { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
-.wallet-hero-coin { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; color: var(--gold); line-height: 1.1; }
+.wallet-hero-coin { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; color: var(--accent); line-height: 1.1; }
 .wallet-hero-unit { font-size: 14px; font-weight: 600; color: var(--text-secondary); }
 .wallet-hero-rmb { font-size: 13px; color: var(--text-secondary); }
 .wallet-hero-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; min-width: 200px; }
 .wallet-hero-id { font-size: 12px; color: var(--text-secondary); text-align: right; word-break: break-all; line-height: 1.5; }
 .wallet-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.wallet-btn { padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); transition: all .15s; }
-.wallet-btn:hover { border-color: rgba(255,255,255,0.22); }
-.wallet-btn-primary { background: linear-gradient(135deg, #d4a853, #b8893a); border-color: transparent; color: #1a1205; }
+.wallet-hero-go { font-size: 12px; color: var(--accent); white-space: nowrap; }
+.wallet-btn { padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid var(--border-subtle); background: var(--bg-card); color: var(--text-primary); transition: all .15s; }
+.wallet-btn:hover { border-color: rgba(88,166,255,0.32); color: var(--accent); }
+.wallet-btn-primary { background: var(--accent); border-color: var(--accent); color: #0d1117; }
+.wallet-btn-primary:hover { background: #79b8ff; border-color: #79b8ff; color: #0d1117; }
 .wallet-btn-ghost { color: var(--text-secondary); }
 .wallet-btn[hidden] { display: none; }
-.wallet-logs-panel { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 14px 18px; margin: -12px 0 24px; }
-.wallet-logs-panel[hidden] { display: none; }
-.wallet-logs-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-.wallet-logs-close { background: none; border: none; color: var(--text-muted); font-size: 18px; cursor: pointer; line-height: 1; }
-.wallet-logs-list { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
-.wallet-log-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.02); font-size: 12px; }
-.wallet-log-reason { color: var(--text-secondary); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wallet-log-time { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
-.wallet-log-amt { font-weight: 700; white-space: nowrap; }
+.wallet-logs-list { display: flex; flex-direction: column; gap: 8px; }
+.wallet-logs-empty { display: flex; align-items: center; justify-content: center; padding: 36px 16px; color: var(--text-muted); font-size: 13px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.wallet-log-amt { font-weight: 700; white-space: nowrap; font-size: 13px; }
 .wallet-log-amt.plus { color: var(--green); }
 .wallet-log-amt.minus { color: var(--red); }
-.wallet-log-unit { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
-.wallet-logs-empty { font-size: 12px; color: var(--text-muted); padding: 8px 0; }
 .wallet-modal { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 16px; width: 92%; max-width: 440px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.55); transform: translateY(14px); transition: transform .2s; }
 .modal-overlay.active .wallet-modal { transform: translateY(0); }
 .wallet-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
@@ -341,9 +338,10 @@
 .wallet-field { margin-bottom: 14px; }
 .wallet-field label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
 .wallet-field input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-app); color: var(--text-primary); font-size: 14px; outline: none; }
-.wallet-field input:focus { border-color: var(--gold); }
+.wallet-field input:focus { border-color: var(--accent); }
 .wallet-modal-err { display: none; font-size: 12px; color: var(--red); margin-bottom: 10px; min-height: 16px; }
-.wallet-modal-submit { width: 100%; padding: 11px 16px; border-radius: 10px; border: none; background: linear-gradient(135deg, #d4a853, #b8893a); color: #1a1205; font-weight: 700; font-size: 14px; cursor: pointer; }
+.wallet-modal-submit { width: 100%; padding: 11px 16px; border-radius: 10px; border: none; background: var(--accent); color: #0d1117; font-weight: 700; font-size: 14px; cursor: pointer; transition: all .15s; }
+.wallet-modal-submit:hover { background: #79b8ff; }
 .wallet-modal-submit:disabled { opacity: .6; cursor: not-allowed; }
 @media (max-width: 768px) {
   .wallet-hero { flex-direction: column; }
@@ -393,7 +391,7 @@
 <script src="js/site-gate.js?v=1.0.3" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
-<script src="js/i18n.js?v=1.5.2" defer></script>
+<script src="js/i18n.js?v=1.5.3" defer></script>
 </head>
 <body>
 <div class="version-watermark" id="versionWatermark">v3.5.2</div>
@@ -418,6 +416,10 @@
       <button class="sidebar-nav-item active" data-page="dashboard" id="navDashboard">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         首页动态
+      </button>
+      <button class="sidebar-nav-item" data-page="wallet" id="navWallet">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h14a2 2 0 002-2v-5"/><path d="M16 12h5v4h-5a2 2 0 010-4z"/></svg>
+        我的钱包
       </button>
       <button class="sidebar-nav-item" data-page="voucher" id="navVoucher">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -508,34 +510,23 @@
       </div>
       <!-- Page: Dashboard -->
       <div class="app-page active" id="pageDashboard">
-        <!-- 玉国虚拟个人钱包 -->
-        <div class="wallet-hero" id="walletHero">
+        <!-- 玉国虚拟个人钱包（首页展示卡，点击进入钱包页） -->
+        <div class="wallet-hero clickable" id="walletHero" role="button" tabindex="0" onclick="window.JITShell &amp;&amp; window.JITShell.go('wallet')">
           <div class="wallet-hero-main">
             <div class="wallet-hero-head">
               <span class="wallet-hero-title">💳 玉国个人钱包</span>
-              <span class="wallet-hero-badge" id="walletBindBadge">未绑定</span>
+              <span class="wallet-hero-badge" id="dashWalletBadge">未绑定</span>
             </div>
             <div class="wallet-hero-balance">
-              <span class="wallet-hero-coin" id="walletBalanceVal">--</span>
+              <span class="wallet-hero-coin" id="dashWalletBalance">--</span>
               <span class="wallet-hero-unit">玉币</span>
+              <span class="wallet-hero-rmb" style="margin-left:6px;">≈ ¥<span id="dashWalletRmb">--</span> 人民币</span>
             </div>
-            <div class="wallet-hero-rmb" id="walletRmbLine">≈ ¥<span id="walletRmbVal">--</span> 人民币</div>
           </div>
           <div class="wallet-hero-side">
-            <div class="wallet-hero-id" id="walletIdStatus">尚未绑定玉国个人身份证明</div>
-            <div class="wallet-hero-actions">
-              <button type="button" class="wallet-btn wallet-btn-primary" id="walletBtnRecharge">充值</button>
-              <button type="button" class="wallet-btn" id="walletBtnBind">绑定身份</button>
-              <button type="button" class="wallet-btn wallet-btn-ghost" id="walletBtnLogs" hidden>明细</button>
-            </div>
+            <div class="wallet-hero-id" id="dashWalletId">正在加载…</div>
+            <span class="wallet-hero-go">进入钱包 ›</span>
           </div>
-        </div>
-        <div class="wallet-logs-panel" id="walletLogsPanel" hidden>
-          <div class="wallet-logs-head">
-            <span>玉币明细</span>
-            <button type="button" class="wallet-logs-close" id="walletLogsClose" aria-label="关闭">&times;</button>
-          </div>
-          <div class="wallet-logs-list" id="walletLogsList"></div>
         </div>
         <div class="dash-grid">
           <div class="dash-card" onclick="document.getElementById('navVoucher').click()">
@@ -600,6 +591,36 @@
           <div class="feed-section-title">🎰 抽奖 &amp; 福利</div>
           <div class="feed-list" id="dashboardLotteryFeed">
             <div class="sk-feed-row"><span class="sk sk-avatar"></span><div class="sk-feed-lines"><span class="sk sk-line"></span><span class="sk sk-line"></span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page: Wallet -->
+      <div class="app-page" id="pageWallet">
+        <div class="wallet-hero">
+          <div class="wallet-hero-main">
+            <div class="wallet-hero-head">
+              <span class="wallet-hero-title">💳 玉国个人钱包</span>
+              <span class="wallet-hero-badge" id="walletBindBadge">未绑定</span>
+            </div>
+            <div class="wallet-hero-balance">
+              <span class="wallet-hero-coin" id="walletBalanceVal">--</span>
+              <span class="wallet-hero-unit">玉币</span>
+            </div>
+            <div class="wallet-hero-rmb" id="walletRmbLine">≈ ¥<span id="walletRmbVal">--</span> 人民币</div>
+          </div>
+          <div class="wallet-hero-side">
+            <div class="wallet-hero-id" id="walletIdStatus">尚未绑定玉国个人身份证明</div>
+            <div class="wallet-hero-actions">
+              <button type="button" class="wallet-btn wallet-btn-primary" id="walletBtnRecharge">充值</button>
+              <button type="button" class="wallet-btn" id="walletBtnBind">绑定身份</button>
+            </div>
+          </div>
+        </div>
+        <div class="feed-section">
+          <div class="feed-section-title">📋 玉币明细</div>
+          <div class="wallet-logs-list" id="walletLogsList">
+            <div class="wallet-logs-empty">暂无玉币明细</div>
           </div>
         </div>
       </div>
@@ -1693,7 +1714,7 @@
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
 <script src="js/app.js?v=3.6.3" defer></script>
-<script src="js/wallet.js?v=1.0.0" defer></script>
+<script src="js/wallet.js?v=1.1.0" defer></script>
 <script src="js/community-loader.js?v=3.5.3" defer></script>
 <script>
 (function() {
@@ -1701,6 +1722,7 @@
 
   var pages = {
     dashboard: { title: '首页动态', el: document.getElementById('pageDashboard') },
+    wallet:    { title: '我的钱包', el: document.getElementById('pageWallet') },
     voucher:   { title: '凭证管理', el: document.getElementById('pageVoucher') },
     points:    { title: '积分中心', el: document.getElementById('pagePoints') },
     profile:   { title: '个人中心', el: document.getElementById('pageProfile') },
