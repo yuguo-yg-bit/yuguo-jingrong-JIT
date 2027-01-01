@@ -664,7 +664,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.11" defer></script>
+<script src="js/api.js?v=3.7.12" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -918,8 +918,10 @@ if (window.turnstile) {
         errorEl.textContent = res.error || "人机验证未通过，请重试";
         return;
       }
-      // 维护/地区/黑名单/白名单/登录锁定等裁决全部来自后端
-      if (res && res.code) {
+      // 维护/地区/黑名单/白名单/登录锁定等裁决全部来自后端。
+      // 密码错误等场景后端可能只返回 error 而不带 code，必须直接展示，
+      // 否则会误走下面的“待审核查询”——该查询需要登录会话，未登录时会被误报为“会话已失效”。
+      if (res && (res.code || res.error)) {
         errorEl.style.display = "block";
         errorEl.textContent = res.error || "登录被拒绝";
         return;

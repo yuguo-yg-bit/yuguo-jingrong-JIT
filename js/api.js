@@ -1594,7 +1594,8 @@ var JITApi = (function() {
   // ========== 管理员登录验证（口令明文走 HTTPS，由后端校验并下发 HttpOnly Cookie） ==========
   var _adminLogin = function(password) {
     return _login("admin", password, "admin", "").then(function(res) {
-      return res && res.ok ? { ok: true, username: "admin" } : res;
+      // 失败必须返回 false（后端错误对象是 truthy，否则调用方 if(ok) 会把“密码错误”误判为登录成功）
+      return res && res.ok ? { ok: true, username: "admin" } : false;
     });
   };
 
