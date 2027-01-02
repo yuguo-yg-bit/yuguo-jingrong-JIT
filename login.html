@@ -735,7 +735,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.14" defer></script>
+<script src="js/api.js?v=3.7.16" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -1624,16 +1624,26 @@ if (window.turnstile) {
     try { document.getElementById("panelEmailRegister").scrollIntoView({ block: "start" }); } catch (e) {}
   }
 
-  // 第一步 → 第二步：校验证件号码与证件密码（必填；真伪由绑定/登录流程与后端裁决）
+  // 第一步 → 第二步：即时校验身份证明文件（号码已登记 + 使用密码正确 + 未被其他账号绑定）
   document.getElementById("btnRegNext1").addEventListener("click", function() {
     _regHideErr(1);
+    var btn = this;
     var docNo = document.getElementById("emailRegIdDocument").value.trim();
     var docPw = document.getElementById("emailRegDocPassword").value;
     if (!docNo) { _regShowErr(1, "请输入玉国个人身份证明文件号码"); return; }
     if (!docPw) { _regShowErr(1, "请输入玉国个人身份证明文件使用密码"); return; }
-    _regState.docNo = docNo;
-    _regState.docPw = docPw;
-    _regShowStep(2);
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "校验中...";
+    JITApi.idDocPrecheck(docNo, docPw).then(function(res) {
+      if (res && res.error) { _regShowErr(1, res.error); return; }
+      _regState.docNo = docNo;
+      _regState.docPw = docPw;
+      _regShowStep(2);
+    }).catch(function() {
+      _regShowErr(1, "网络错误或服务暂不可用，请稍后重试");
+    }).finally(function() {
+      btn.disabled = false; btn.textContent = "下一步";
+    });
   });
 
   // 第二步：发送验证码（只传邮箱；Turnstile 在此步）

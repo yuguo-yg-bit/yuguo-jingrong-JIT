@@ -2159,6 +2159,14 @@ var JITApi = (function() {
         body: JSON.stringify({ email: email, turnstileToken: turnstileToken || "" })
       }).then(function(r) { return r.json(); });
     },
+    // 注册第1步：身份证明文件即时校验（号码已登记 + 使用密码正确 + 未被其他账号绑定）
+    idDocPrecheck: function(docNo, docPassword) {
+      return _fetchWithTimeout(_tursoProxy + "/oauth/email/doc-precheck", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ docNo: docNo, docPassword: docPassword })
+      }).then(function(r) { return r.json(); });
+    },
     applyRegistration: function(email, code, data) {
       data = data || {};
       return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
