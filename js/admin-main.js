@@ -1974,6 +1974,79 @@ var JITAdmin = (function() {
     });
   };
 
+  // ========== 充值申请审核 ==========
+  var _fmtTimeSafe = function(t) {
+    var d = new Date(t);
+    return isNaN(d.getTime()) ? "—" : d.toLocaleString("zh-CN");
+  };
+
+  var _renderRechargeRequests = function(items) {
+    var tbody = document.getElementById("rechargeReqList");
+    if (!tbody) return;
+    if (!items || !items.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">暂无充值申请</td></tr>';
+      return;
+    }
+    var statusBadge = function(s) {
+      if (s === "approved") return '<span class="status-badge approved">已通过</span>';
+      if (s === "rejected") return '<span class="status-badge rejected">已拒绝</span>';
+      return '<span class="status-badge pending">待审核</span>';
+    };
+    var html = "";
+    items.forEach(function(r) {
+      html += '<tr>';
+      html += '<td style="font-weight:600;">' + _escapeHtml(r.userId || "") + '</td>';
+      html += '<td style="color:#ffd54f;font-weight:600;">' + _escapeHtml(r.amount || "—") + '</td>';
+      html += '<td style="font-size:12px;">' + _escapeHtml(r.cardMasked || "—") + '</td>';
+      html += '<td style="font-size:12px;color:#8b949e;">' + _escapeHtml(_fmtTimeSafe(r.createdAt)) + '</td>';
+      html += '<td>' + statusBadge(r.status) + '</td>';
+      html += '<td style="white-space:nowrap;">';
+      if (r.status === "pending") {
+        html += '<button class="action-btn recharge-approve" data-id="' + _escapeHtml(r.id) + '" style="margin:2px;border-color:#4caf50;color:#4caf50;background:rgba(76,175,80,0.12);">✅ 通过</button>';
+        html += '<button class="action-btn recharge-reject" data-id="' + _escapeHtml(r.id) + '" style="margin:2px;border-color:#f44336;color:#f44336;background:rgba(244,67,54,0.12);">❌ 拒绝</button>';
+      } else {
+        html += '<span style="font-size:12px;color:#8b949e;">' + _escapeHtml(r.operator || "") + '</span>';
+      }
+      html += '</td></tr>';
+    });
+    tbody.innerHTML = html;
+    tbody.querySelectorAll(".recharge-approve").forEach(function(b) {
+      b.addEventListener("click", function() {
+        var id = this.getAttribute("data-id");
+        if (!window.confirm("确认通过该充值申请并按申请金额入账吗？")) return;
+        JITApi.walletAdminRechargeApprove(id).then(function(res) {
+          _showToast("已通过并入账，用户余额 " + _fmtCoin((res && res.balance) || 0) + " 玉币");
+          loadRechargeRequests();
+        }).catch(function(err) {
+          _showToast("操作失败: " + (err.message || ""));
+        });
+      });
+    });
+    tbody.querySelectorAll(".recharge-reject").forEach(function(b) {
+      b.addEventListener("click", function() {
+        var id = this.getAttribute("data-id");
+        if (!window.confirm("确认拒绝该充值申请吗？")) return;
+        JITApi.walletAdminRechargeReject(id).then(function() {
+          _showToast("已拒绝");
+          loadRechargeRequests();
+        }).catch(function(err) {
+          _showToast("操作失败: " + (err.message || ""));
+        });
+      });
+    });
+  };
+
+  var loadRechargeRequests = function() {
+    var tbody = document.getElementById("rechargeReqList");
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">' + (window._JIT_LOADING_HTML || "加载中...") + '</td></tr>';
+    if (typeof JITApi === "undefined" || !JITApi.walletAdminRecharges) return;
+    JITApi.walletAdminRecharges().then(function(res) {
+      _renderRechargeRequests((res && res.items) || []);
+    }).catch(function(err) {
+      if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="loading-cell">加载失败: ' + _escapeHtml(err.message || "") + '</td></tr>';
+    });
+  };
+
   var _openWalletAdjust = function(username, mode) {
     var w = null;
     _walletListData.forEach(function(x) { if (x.userId === username) w = x; });
@@ -2217,7 +2290,7 @@ var JITAdmin = (function() {
     users: function() { loadUsers(); },
     superadmin: function() { initSuperAdmin(); },
     points: function() { loadPointsList(); },
-    wallet: function() { loadWalletList(); loadWalletDocs(); },
+    wallet: function() { loadWalletList(); loadWalletDocs(); loadRechargeRequests(); },
     blacklist: function() { loadBlacklist(); },
     urgentBl: function() { loadUrgentBlacklist(); },
     notifications: function() { loadNotifications(); },
@@ -2568,6 +2641,9 @@ var JITAdmin = (function() {
     // 玉币钱包事件
     var btnRefreshWallet = document.getElementById("btnRefreshWallet");
     if (btnRefreshWallet) btnRefreshWallet.addEventListener("click", function() { loadWalletList(); loadWalletDocs(); });
+
+    var btnRefreshRecharges = document.getElementById("btnRefreshRecharges");
+    if (btnRefreshRecharges) btnRefreshRecharges.addEventListener("click", loadRechargeRequests);
     var btnWalletDocSave = document.getElementById("btnWalletDocSave");
     if (btnWalletDocSave) btnWalletDocSave.addEventListener("click", _saveWalletDoc);
     var btnWalletAdjustClose = document.getElementById("btnWalletAdjustClose");

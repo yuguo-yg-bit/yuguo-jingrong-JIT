@@ -1,5 +1,5 @@
 var JITApp = (function() {
-  window._JIT_APP_VERSION = "3.6.6";
+  window._JIT_APP_VERSION = "3.6.7";
 
   var _notifyShell = function(name) {
     try { document.dispatchEvent(new CustomEvent(name)); } catch (e) {}
@@ -4053,11 +4053,11 @@ var JITApp = (function() {
     JITApi.getChatMessages(_currentUser).then(function(msgs) {
       var allMsgs = msgs.map(function(c) {
         return {
-          type: c.sender === "admin" ? "admin" : "user",
-          body: c.content || "",
-          image_url: c.image_url || "",
-          time: c.created_at,
-          user: c.sender
+          type: c.from === "admin" ? "admin" : "user",
+          body: c.text || "",
+          image_url: c.image || "",
+          time: c.time,
+          user: c.from
         };
       });
       if (allMsgs.length === 0) {
@@ -4079,7 +4079,8 @@ var JITApp = (function() {
           } else {
             html += '<div>' + _escapeHtml(msg.body) + '</div>';
           }
-          html += '<div class="chat-time">' + new Date(msg.time).toLocaleString("zh-CN") + '</div>';
+          var _d = new Date(msg.time);
+          html += '<div class="chat-time">' + (isNaN(_d.getTime()) ? "" : _d.toLocaleString("zh-CN")) + '</div>';
           html += '</div>';
         });
         container.innerHTML = html;

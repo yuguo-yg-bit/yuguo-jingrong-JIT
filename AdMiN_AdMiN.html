@@ -17,7 +17,7 @@
 <script src="js/site-gate.js?v=1.0.5" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
-<script src="js/i18n.js?v=1.5.6" defer></script>
+<script src="js/i18n.js?v=1.5.7" defer></script>
 <script src="js/i18n-admin.js?v=1.0.3" defer></script>
 </head>
 <body>
@@ -291,6 +291,26 @@
         </div>
         <div class="admin-card-footer">
           <button class="btn btn-approve" id="btnRefreshWallet">🔄 刷新钱包</button>
+        </div>
+      </div>
+
+      <div class="admin-card" style="margin-top:20px;">
+        <div class="admin-card-header">
+          <h3>💰 充值申请审核</h3>
+          <p class="admin-card-desc">用户在钱包页直接提交的充值申请（金额 + 玉国金融卡号 + 使用密码摘要）。审核通过后自动按申请金额为用户入账；拒绝则不入账。卡号已脱敏显示。</p>
+        </div>
+        <div class="admin-card-body">
+          <table class="admin-table" style="margin-top:0;">
+            <thead>
+              <tr><th>用户</th><th>充值金额（玉币）</th><th>玉国金融卡号</th><th>申请时间</th><th>状态</th><th>操作</th></tr>
+            </thead>
+            <tbody id="rechargeReqList">
+              <tr><td colspan="6" class="loading-cell">点击「刷新充值申请」加载...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="admin-card-footer">
+          <button class="btn btn-approve" id="btnRefreshRecharges">🔄 刷新充值申请</button>
         </div>
       </div>
 
@@ -1400,9 +1420,9 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.2"></script>
-<script src="js/api.js?v=3.7.14"></script>
+<script src="js/api.js?v=3.7.15"></script>
 <script src="js/points.js?v=3.6.3"></script>
 <script src="js/lottery.js?v=3.5.2"></script>
-<script src="js/admin-main.js?v=3.6.9"></script>
+<script src="js/admin-main.js?v=3.7.0"></script>
 </body>
 </html>

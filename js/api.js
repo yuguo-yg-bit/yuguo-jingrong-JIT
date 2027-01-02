@@ -2211,6 +2211,21 @@ var JITApi = (function() {
     walletAdminDocDelete: function(docNo) {
       return _tursoCall("/wallet/admin/docs/delete", { docNo: docNo });
     },
+    // 充值申请：金额 + 玉国金融卡号 + 使用密码（密码先做 SHA-256 摘要再发，明文不出设备）
+    walletRechargeRequest: function(amount, cardNo, password) {
+      return _sha256hex(String(password || "")).then(function(pwHash) {
+        return _tursoCall("/wallet/recharge-request", { amount: amount, cardNo: cardNo, pwHash: pwHash });
+      });
+    },
+    walletAdminRecharges: function() {
+      return _tursoCall("/wallet/admin/recharges", {});
+    },
+    walletAdminRechargeApprove: function(id, note) {
+      return _tursoCall("/wallet/admin/recharge/approve", { id: id, note: note || "" });
+    },
+    walletAdminRechargeReject: function(id, note) {
+      return _tursoCall("/wallet/admin/recharge/reject", { id: id, note: note || "" });
+    },
     // ===== 账号设置（切换账号/换绑邮箱/注销） =====
     accountInfo: function() {
       return _tursoCall("/account/info", {});

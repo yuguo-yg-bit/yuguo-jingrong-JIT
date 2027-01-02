@@ -4,7 +4,7 @@
 // - 侧边栏「我的钱包」独立页面：余额、绑定状态、充值、玉币明细
 // - 1 玉币 = 10 元人民币（站内换算展示）
 // - 未绑定「玉国个人身份证明文件号码 + 使用密码」的用户首次进入会自动弹出绑定窗口
-// - 充值按钮：打开在线客服并预填充值咨询内容（由客服在后台调整余额）
+// - 充值按钮：打开充值申请表单（金额 + 玉国金融卡号 + 使用密码），提交后由管理员审核入账
 // ============================================================
 (function () {
   "use strict";
@@ -277,29 +277,102 @@
     });
   }
 
-  // ---------- 充值：联系在线客服 ----------
-  function openRecharge() {
-    if (!_state.bound) {
-      openBindModal("请先绑定玉国个人身份证明后再充值");
+  // ---------- 充值申请：直接提交，管理员后台审核 ----------
+  function openRechargeModal(errMsg) {
+    var overlay = $("walletRechargeOverlay");
+    if (!overlay) {
+      showToast("当前版本不支持在线充值申请，请更新页面后重试", "error");
       return;
     }
-    var csBtn = $("topbarCustomerService");
-    if (csBtn) csBtn.click();
-    var user = currentUser();
+    var errEl = $("walletRechargeErr");
+    if (errEl) {
+      errEl.textContent = errMsg || "";
+      errEl.style.display = errMsg ? "block" : "none";
+    }
+    overlay.classList.add("active");
     setTimeout(function () {
-      var input = $("chatInput");
-      if (input && !input.value.trim()) {
-        input.value = "您好，我想充值玉币（1 玉币 = 10 元）。我的用户名：" + (user || "") + "，请帮我充值，谢谢！";
-      }
+      var input = $("walletRechargeAmount");
       if (input) input.focus();
-    }, 380);
-    showToast("已为您打开在线客服，发送消息即可联系客服充值");
+    }, 120);
+  }
+
+  function closeRechargeModal() {
+    var overlay = $("walletRechargeOverlay");
+    if (overlay) overlay.classList.remove("active");
+    var errEl = $("walletRechargeErr");
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+  }
+
+  function submitRecharge() {
+    var amountEl = $("walletRechargeAmount");
+    var cardEl = $("walletRechargeCard");
+    var pwEl = $("walletRechargePw");
+    var btn = $("walletRechargeSubmit");
+    var errEl = $("walletRechargeErr");
+    if (!amountEl || !cardEl || !pwEl || !btn) return;
+    var amount = (amountEl.value || "").trim();
+    var cardNo = (cardEl.value || "").trim();
+    var pw = pwEl.value || "";
+
+    function fail(msg) {
+      if (errEl) { errEl.textContent = msg; errEl.style.display = "block"; }
+    }
+    if (!amount) { fail("请输入充值金额"); amountEl.focus(); return; }
+    if (!(Number(amount) > 0)) { fail("充值金额必须大于 0"); amountEl.focus(); return; }
+    if (!cardNo) { fail("请输入玉国金融卡号"); cardEl.focus(); return; }
+    if (!pw) { fail("请输入玉国个人身份证明文件使用密码"); pwEl.focus(); return; }
+    if (btn.disabled) return;
+    if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+    btn.disabled = true;
+    btn.textContent = "提交中...";
+
+    JITApi.walletRechargeRequest(amount, cardNo, pw).then(function () {
+      btn.disabled = false;
+      btn.textContent = "提交充值申请";
+      closeRechargeModal();
+      amountEl.value = "";
+      cardEl.value = "";
+      pwEl.value = "";
+      showToast("充值申请已提交，等待管理员审核，审核通过后玉币自动到账");
+    }).catch(function (err) {
+      btn.disabled = false;
+      btn.textContent = "提交充值申请";
+      fail((err && err.message) || "提交失败，请稍后重试");
+    });
   }
 
   // ---------- 事件绑定 ----------
   function bindEvents() {
     var btnRecharge = $("walletBtnRecharge");
-    if (btnRecharge) btnRecharge.addEventListener("click", openRecharge);
+    if (btnRecharge) btnRecharge.addEventListener("click", function () {
+      if (!_state.bound) {
+        openBindModal("请先绑定玉国个人身份证明后再充值");
+        return;
+      }
+      openRechargeModal();
+    });
+
+    var rcClose = $("walletRechargeClose");
+    if (rcClose) rcClose.addEventListener("click", closeRechargeModal);
+
+    var rcOverlay = $("walletRechargeOverlay");
+    if (rcOverlay) {
+      rcOverlay.addEventListener("click", function (e) {
+        if (e.target === rcOverlay) closeRechargeModal();
+      });
+    }
+
+    var rcSubmit = $("walletRechargeSubmit");
+    if (rcSubmit) rcSubmit.addEventListener("click", submitRecharge);
+
+    ["walletRechargeAmount", "walletRechargeCard", "walletRechargePw"].forEach(function (id) {
+      var el = $(id);
+      if (el) {
+        el.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") submitRecharge();
+        });
+      }
+    });
 
     var btnBind = $("walletBtnBind");
     if (btnBind) btnBind.addEventListener("click", function () { openBindModal(); });
@@ -358,7 +431,7 @@
       });
     }
 
-    // 切到首页或钱包页时刷新余额（客服充值后回来即可看到）
+    // 切到首页或钱包页时刷新余额（充值申请审核通过后回来即可看到）
     ["navDashboard", "navWallet"].forEach(function (id) {
       var nav = $(id);
       if (nav) nav.addEventListener("click", function () { loadWallet(true); });
