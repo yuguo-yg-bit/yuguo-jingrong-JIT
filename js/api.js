@@ -2151,18 +2151,27 @@ var JITApi = (function() {
     migrateLocalToTurso: _migrateLocalToTurso,
     hasMigratedToTurso: _hasMigratedToTurso,
     // ===== 人工审核注册申请（替代旧邮箱验证码/转发降级注册） =====
-    sendEmailRegisterCode: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, idDocument, permitCode) {
+    // ===== 三步注册：发码只传邮箱；资料在最后一步随验证码一起提交 =====
+    sendEmailRegisterCode: function(email, turnstileToken) {
       return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply-send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, username: username, password: password, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", idDocument: idDocument || "", permitCode: permitCode || "", turnstileToken: turnstileToken || "" })
+        body: JSON.stringify({ email: email, turnstileToken: turnstileToken || "" })
       }).then(function(r) { return r.json(); });
     },
-    applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, code) {
+    applyRegistration: function(email, code, data) {
+      data = data || {};
       return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, username: username, code: code || "", turnstileToken: turnstileToken || "" })
+        body: JSON.stringify({
+          email: email, code: code || "",
+          username: data.username || "", password: data.password || "",
+          idDocument: data.idDocument || "", idDocumentPassword: data.idDocumentPassword || "",
+          permitCode: data.permitCode || "", fullName: data.fullName || "",
+          birthdate: data.birthdate || "", country: data.country || "", province: data.province || "",
+          city: data.city || "", referrer: data.referrer || ""
+        })
       }).then(function(r) { return r.json(); });
     },
     bindEmail: function(username, email) {
