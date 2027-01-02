@@ -1917,7 +1917,7 @@ var JITAdmin = (function() {
     });
   };
 
-  // ===== 玉币钱包管理（玉币为虚构虚拟币，1 玉币 = 10 元仅作站内换算展示） =====
+  // ===== 玉币钱包管理（玉币为虚构币，1 玉币 = 10 元仅作站内换算展示） =====
   var _walletListData = [];
   var _walletDocsData = [];
   var _walletAdjustTarget = null;

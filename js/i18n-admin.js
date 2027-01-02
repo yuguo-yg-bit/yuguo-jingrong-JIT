@@ -182,7 +182,7 @@ window.JIT_I18N_EXTEND_D = {
   "请输入积分数": ["Enter points amount","ポイント数を入力してください"],
   "如：活动赠送 / 违规扣除": ["e.g. event reward / violation deduction","例：イベント付与 / 違反控除"],
   "💳 玉币钱包": ["💳 Yuguo Coin Wallet","💳 玉幣ウォレット"],
-  "💳 玉国虚拟个人钱包 · 余额管理": ["💳 Yuguo Virtual Personal Wallet · Balance","💳 玉国仮想パーソナルウォレット・残高管理"],
+  "💳 玉国个人钱包 · 余额管理": ["💳 Yuguo Personal Wallet · Balance","💳 玉国パーソナルウォレット・残高管理"],
   "🪪 玉国个人身份证明文件登记": ["🪪 Yuguo Personal ID Document Registry","🪪 玉国個人身分証明書登録"],
   "预置玉币余额（选填）": ["Preset Yuguo Coin balance (optional)","プリセット玉幣残高（任意）"],
   "预置玉币": ["Preset Coins","プリセット玉幣"],

@@ -2151,11 +2151,11 @@ var JITApi = (function() {
     migrateLocalToTurso: _migrateLocalToTurso,
     hasMigratedToTurso: _hasMigratedToTurso,
     // ===== 人工审核注册申请（替代旧邮箱验证码/转发降级注册） =====
-    sendEmailRegisterCode: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken) {
+    sendEmailRegisterCode: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, idDocument, permitCode) {
       return _fetchWithTimeout(_tursoProxy + "/oauth/email/apply-send-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email, username: username, password: password, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", turnstileToken: turnstileToken || "" })
+        body: JSON.stringify({ email: email, username: username, password: password, fullName: fullName, birthdate: birthdate || "", country: country || "", province: province || "", city: city || "", referrer: referrer || "", idDocument: idDocument || "", permitCode: permitCode || "", turnstileToken: turnstileToken || "" })
       }).then(function(r) { return r.json(); });
     },
     applyRegistration: function(email, username, password, fullName, birthdate, country, province, city, referrer, turnstileToken, code) {
@@ -2176,7 +2176,7 @@ var JITApi = (function() {
     checkBind: function(username, email) {
       return _tursoCall("/oauth/email/check-bind", { email: email });
     },
-    // ===== 玉国虚拟个人钱包（玉币为虚构虚拟币，1 玉币 = 10 元人民币仅作站内换算展示） =====
+    // ===== 玉国个人钱包（玉币为虚构币，1 玉币 = 10 元人民币仅作站内换算展示） =====
     walletInfo: function() {
       return _tursoCall("/wallet/info", {});
     },

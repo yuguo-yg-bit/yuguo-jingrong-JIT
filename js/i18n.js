@@ -137,7 +137,7 @@
     "我的积分": ["My Points", "マイポイント"],
     "抽奖券": ["Draw Tickets", "抽選券"],
     "会员等级": ["Membership Level", "会員ランク"],
-    // ===== 玉国虚拟个人钱包（玉币为虚构虚拟币，1 玉币 = 10 元仅作站内换算展示） =====
+    // ===== 玉国个人钱包（玉币为虚构币，1 玉币 = 10 元仅作站内换算展示） =====
     "💳 玉国个人钱包": ["💳 Yuguo Personal Wallet", "💳 玉国パーソナルウォレット"],
     "未绑定": ["Not bound", "未連携"],
     "已绑定": ["Bound", "連携済み"],
@@ -149,10 +149,10 @@
     "明细": ["History", "明細"],
     "玉币明细": ["Yuguo Coin History", "玉幣明細"],
     "绑定玉国个人身份证明": ["Bind Yuguo Personal ID", "玉国個人身分証明書を連携"],
-    "在玉国虚拟国度中，需要两种凭证证明个人身份：": ["In the Yuguo virtual nation, two credentials are required to prove your identity:", "玉国仮想国家では、身分を証明するために2つの証明書が必要です："],
+    "在玉国国度中，需要两种凭证证明个人身份：": ["In the Yuguo nation, two credentials are required to prove your identity:", "玉国国家では、身分を証明するために2つの証明書が必要です："],
     "玉国个人身份证明文件号码": ["Yuguo Personal ID Document Number", "玉国個人身分証明書番号"],
     "玉国个人身份证明文件使用密码": ["Yuguo Personal ID Document Password", "玉国個人身分証明書パスワード"],
-    "首次进入请完成绑定，绑定后即可查看和使用您的玉国虚拟个人钱包。": ["Please complete binding on first visit. After binding you can view and use your Yuguo virtual personal wallet.", "初回は連携を完了してください。連携後、玉国仮想パーソナルウォレットを利用できます。"],
+    "首次进入请完成绑定，绑定后即可查看和使用您的玉国个人钱包。": ["Please complete binding on first visit. After binding you can view and use your Yuguo personal wallet.", "初回は連携を完了してください。連携後、玉国パーソナルウォレットを利用できます。"],
     "确认绑定": ["Confirm Binding", "連携を確認"],
     "绑定中...": ["Binding...", "連携中..."],
     "绑定": ["Bind", "連携"],

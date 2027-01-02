@@ -292,7 +292,7 @@
 .app-page-voucher .orders-table td { color: var(--text-secondary); font-size: 13px; }
 .app-page-voucher .pagination { padding: 16px 0; }
 
-/* 玉国虚拟个人钱包 */
+/* 玉国个人钱包 */
 .wallet-hero {
   position: relative; overflow: hidden;
   display: flex; align-items: stretch; justify-content: space-between; gap: 20px; flex-wrap: wrap;
@@ -397,7 +397,7 @@
 <script src="js/site-gate.js?v=1.0.5" defer></script>
 <script src="js/vendor/twemoji.min.js?v=14.0.2" defer></script>
 <script src="js/emoji-runtime.js?v=1.0.0" defer></script>
-<script src="js/i18n.js?v=1.5.4" defer></script>
+<script src="js/i18n.js?v=1.5.5" defer></script>
 </head>
 <body>
 <div class="version-watermark" id="versionWatermark">v3.5.2</div>
@@ -516,7 +516,7 @@
       </div>
       <!-- Page: Dashboard -->
       <div class="app-page active" id="pageDashboard">
-        <!-- 玉国虚拟个人钱包（首页展示卡，点击进入钱包页） -->
+        <!-- 玉国个人钱包（首页展示卡，点击进入钱包页） -->
         <div class="wallet-hero clickable" id="walletHero" role="button" tabindex="0" onclick="window.JITShell &amp;&amp; window.JITShell.go('wallet')">
           <div class="wallet-hero-main">
             <div class="wallet-hero-head">
@@ -1638,10 +1638,10 @@
       <button type="button" class="wallet-modal-close" id="walletBindClose" aria-label="关闭">&times;</button>
     </div>
     <div class="wallet-modal-desc">
-      <div>在玉国虚拟国度中，需要两种凭证证明个人身份：</div>
+      <div>在玉国国度中，需要两种凭证证明个人身份：</div>
       <div><b>玉国个人身份证明文件号码</b></div>
       <div><b>玉国个人身份证明文件使用密码</b></div>
-      <div>首次进入请完成绑定，绑定后即可查看和使用您的玉国虚拟个人钱包。</div>
+      <div>首次进入请完成绑定，绑定后即可查看和使用您的玉国个人钱包。</div>
     </div>
     <div class="wallet-field">
       <label for="walletDocNo">玉国个人身份证明文件号码</label>
@@ -1716,12 +1716,12 @@
 })();
 </script>
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.12" defer></script>
+<script src="js/api.js?v=3.7.13" defer></script>
 <script src="js/points.js?v=3.6.3" defer></script>
 <script src="js/lottery.js?v=3.5.1" defer></script>
 <script src="js/wheel.js?v=3.6.2" defer></script>
 <script src="js/app.js?v=3.6.6" defer></script>
-<script src="js/wallet.js?v=1.2.0" defer></script>
+<script src="js/wallet.js?v=1.2.1" defer></script>
 <script src="js/community-loader.js?v=3.5.3" defer></script>
 <script>
 (function() {
