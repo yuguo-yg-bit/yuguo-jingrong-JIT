@@ -918,8 +918,11 @@ if (window.turnstile) {
   var _postLoginUrl = function() {
     try {
       var r = new URLSearchParams(window.location.search).get("return") || "";
-      var allowed = ["/", "/index.html", "/work", "/work.html", "/farm", "/farm.html", "/pay", "/pay.html"];
-      if (allowed.indexOf(r) !== -1) return r;
+      // 按路径匹配白名单（允许携带 query 参数，如 /pay?order=...），且必须以 / 开头，防开放重定向
+      var allowedPaths = ["/", "/index.html", "/work", "/work.html", "/farm", "/farm.html", "/pay", "/pay.html"];
+      var rPath = (r.split("?")[0] || "").replace(/\/$/, "") || "/";
+      var allowedNorm = allowedPaths.map(function(p) { return p.replace(/\/$/, "") || "/"; });
+      if (r.charAt(0) === "/" && allowedNorm.indexOf(rPath) !== -1) return r;
     } catch (e) {}
     return "work.html";
   };

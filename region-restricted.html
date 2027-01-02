@@ -124,8 +124,11 @@
   function safeNext() {
     try {
       var n = new URLSearchParams(window.location.search).get("next") || "";
-      var allowed = ["work", "work.html", "/work", "/work.html", "farm", "farm.html", "/farm", "/farm.html", "index.html", "/index.html", "/"];
-      if (allowed.indexOf(n) !== -1) return n;
+      // 按路径匹配白名单（允许携带 query 参数），且必须以 / 开头，防开放重定向
+      var allowedPaths = ["/", "/index.html", "/work", "/work.html", "/farm", "/farm.html", "/pay", "/pay.html"];
+      var nPath = (n.split("?")[0] || "").replace(/\/$/, "") || "/";
+      var allowedNorm = allowedPaths.map(function(p) { return p.replace(/\/$/, "") || "/"; });
+      if (n.charAt(0) === "/" && allowedNorm.indexOf(nPath) !== -1) return n;
     } catch (e) {}
     return "work.html";
   }

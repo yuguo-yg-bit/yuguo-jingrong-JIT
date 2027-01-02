@@ -256,12 +256,29 @@
     if (!window.JITApi) {
       showErr("支付组件加载失败，请刷新页面重试");
       showState("payStateConfirm");
-    } else if (!token) {
-      // 未登录：不停留，自动跳转登录页，登录后自动回到收银台拉起订单
-      handleNotLoggedIn();
-    } else {
+    } else if (token) {
+      // 本标签页有会话令牌 → 直接进入确认态
       showState("payStateConfirm");
       loadBalance();
+    } else {
+      // 无本地令牌（从商家页新标签页跳转过来时 sessionStorage 按标签页隔离是空的）：
+      // 先用 HttpOnly Cookie 向服务端确认登录态，别误把已登录用户赶去重新登录
+      JITApi.walletInfo().then(function (res) {
+        if (res && res.bound) {
+          showState("payStateConfirm");
+          $("payBalance").textContent = (Number(res.balance) || 0).toFixed(2);
+        } else if (res && typeof res.bound !== "undefined") {
+          // 已登录但未绑定钱包
+          showState("payStateConfirm");
+          $("payBalance").textContent = "未开通";
+          showErr("您尚未绑定玉国个人身份证明文件、未开通钱包。请先进入工作台完成绑定后再支付。");
+          $("btnPayConfirm").disabled = true;
+        } else {
+          handleNotLoggedIn();
+        }
+      }).catch(function () {
+        handleNotLoggedIn();
+      });
     }
 
     // ===== 确认支付 =====
