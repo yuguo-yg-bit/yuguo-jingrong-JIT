@@ -362,6 +362,44 @@
     letter-spacing: 4px;
   }
 }
+
+/* ===== 注册三步分页：滑入/淡入过渡 ===== */
+@keyframes regSlideInRight {
+  from { opacity: 0; transform: translateX(32px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes regSlideInLeft {
+  from { opacity: 0; transform: translateX(-32px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+.reg-step-anim-right { animation: regSlideInRight 0.32s ease both; }
+.reg-step-anim-left  { animation: regSlideInLeft 0.32s ease both; }
+/* 步骤内右上角小型返回箭头 */
+.reg-back {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border, rgba(255,255,255,0.15));
+  background: rgba(255,255,255,0.06);
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  padding: 0;
+}
+.reg-back:hover {
+  background: rgba(255,255,255,0.12);
+  color: var(--gold-primary);
+  transform: translateX(-2px);
+}
+.reg-step-wrap { position: relative; }
 </style>
 <!-- Cloudflare Turnstile：Execute 模式，需用户点击才触发验证 -->
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
@@ -568,16 +606,14 @@
       <!-- 邮箱注册面板（三步分页：证件验证 → 邮箱验证 → 资料完善） -->
       <div class="login-panel" id="panelEmailRegister">
         <div style="text-align:center;font-size:12px;color:var(--ice-blue);margin-bottom:10px;">注册必须验证邮箱，验证通过后提交人工审核</div>
-        <div id="regStepsBar" style="display:flex;align-items:center;justify-content:center;gap:6px;margin:0 0 16px 0;font-size:12px;">
-          <span id="regStepDot1" style="padding:3px 10px;border-radius:999px;background:var(--gold-primary);color:#fff;font-weight:600;">第1步 · 证件验证</span>
-          <span style="color:var(--text-secondary);">→</span>
-          <span id="regStepDot2" style="padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:var(--text-secondary);">第2步 · 邮箱验证</span>
-          <span style="color:var(--text-secondary);">→</span>
-          <span id="regStepDot3" style="padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.08);color:var(--text-secondary);">第3步 · 资料完善</span>
+        <div id="regStepsBar" style="display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px 0;">
+          <span id="regStepDot1" style="width:8px;height:8px;border-radius:50%;background:var(--gold-primary);transition:background 0.3s ease, transform 0.3s ease;"></span>
+          <span id="regStepDot2" style="width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.15);transition:background 0.3s ease, transform 0.3s ease;"></span>
+          <span id="regStepDot3" style="width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.15);transition:background 0.3s ease, transform 0.3s ease;"></span>
         </div>
 
         <!-- 第一步：玉国身份证明文件 -->
-        <div id="regStep1">
+        <div id="regStep1" class="reg-step-wrap">
           <div class="form-group">
             <label class="form-label" for="emailRegIdDocument">玉国个人身份证明文件号码 <span class="required">*</span></label>
             <input type="text" class="form-input" id="emailRegIdDocument" placeholder="请输入玉国个人身份证明文件号码" autocomplete="off">
@@ -591,7 +627,8 @@
         </div>
 
         <!-- 第二步：邮箱 + 验证码 -->
-        <div id="regStep2" style="display:none;">
+        <div id="regStep2" class="reg-step-wrap" style="display:none;">
+          <button class="reg-back" id="btnRegPrev2" title="上一步" aria-label="上一步">←</button>
           <div class="form-group">
             <label class="form-label" for="emailRegEmail">邮箱 <span class="required">*</span></label>
             <input type="email" class="form-input" id="emailRegEmail" placeholder="example@domain.com" autocapitalize="off">
@@ -604,14 +641,12 @@
             <input type="text" class="form-input" id="regEmailCode" placeholder="输入 6 位验证码" maxlength="6" autocomplete="off" style="width:200px;margin:0 auto;display:block;text-align:center;font-size:24px;letter-spacing:8px;font-family:monospace;">
             <a href="#" id="btnResendRegCode" style="font-size:12px;color:var(--ice-blue);display:block;text-align:center;margin-top:10px;">重新发送</a>
           </div>
-          <div style="display:flex;gap:8px;margin-top:12px;">
-            <button class="btn-submit" id="btnRegPrev2" style="flex:1;background:var(--ice-blue);">上一步</button>
-            <button class="btn-submit" id="btnRegNext2" style="flex:2;">下一步</button>
-          </div>
+          <button class="btn-submit" id="btnRegNext2" style="width:100%;margin-top:12px;">下一步</button>
         </div>
 
         <!-- 第三步：资料完善 + 提交 -->
-        <div id="regStep3" style="display:none;">
+        <div id="regStep3" class="reg-step-wrap" style="display:none;">
+          <button class="reg-back" id="btnRegPrev3" title="上一步" aria-label="上一步">←</button>
           <div class="form-group">
             <label class="form-label" for="emailRegPermitCode">玉国允许个人行为码 <span class="required">*</span></label>
             <input type="password" class="form-input" id="emailRegPermitCode" placeholder="请输入玉国允许个人行为码" maxlength="12" autocomplete="off">
@@ -653,10 +688,7 @@
             <input type="text" class="form-input" id="emailRegReferrer" placeholder="输入邀请人用户名">
           </div>
           <div class="form-error" id="emailRegError3" style="display:none;"></div>
-          <div style="display:flex;gap:8px;margin-top:12px;">
-            <button class="btn-submit" id="btnRegPrev3" style="flex:1;background:var(--ice-blue);">上一步</button>
-            <button class="btn-submit" id="btnRegSubmit" style="flex:2;">提交注册申请</button>
-          </div>
+          <button class="btn-submit" id="btnRegSubmit" style="width:100%;margin-top:12px;">提交注册申请</button>
         </div>
 
         <div style="text-align:center;font-size:12px;color:var(--text-secondary);margin-top:8px;">验证邮箱后提交注册申请，需等待管理员审核通过方可登录</div>
@@ -1563,18 +1595,31 @@ if (window.turnstile) {
   function _regShowErr(n, msg) { var el = _regErr(n); el.style.display = "block"; el.textContent = msg; }
   function _regHideErr(n) { var el = _regErr(n); if (el) el.style.display = "none"; }
 
+  var _regPrevStep = 1;
+
   function _regShowStep(n) {
+    var animClass = (n >= _regPrevStep) ? "reg-step-anim-right" : "reg-step-anim-left";
     [1, 2, 3].forEach(function(k) {
       var step = document.getElementById("regStep" + k);
-      if (step) step.style.display = (k === n) ? "block" : "none";
+      if (step) {
+        if (k === n) {
+          step.style.display = "block";
+          step.classList.remove("reg-step-anim-right", "reg-step-anim-left");
+          void step.offsetWidth; // 强制回流，确保每次切换都重新触发动画
+          step.classList.add(animClass);
+        } else {
+          step.style.display = "none";
+        }
+      }
       var dot = document.getElementById("regStepDot" + k);
       if (dot) {
-        if (k === n) { dot.style.background = "var(--gold-primary)"; dot.style.color = "#fff"; dot.style.fontWeight = "600"; }
-        else { dot.style.background = "rgba(255,255,255,0.08)"; dot.style.color = "var(--text-secondary)"; dot.style.fontWeight = "400"; }
+        if (k === n) { dot.style.background = "var(--gold-primary)"; dot.style.transform = "scale(1.35)"; }
+        else { dot.style.background = "rgba(255,255,255,0.15)"; dot.style.transform = "scale(1)"; }
       }
     });
     // 只在当前步骤显示对应错误区
     [1, 2, 3].forEach(function(k) { if (k !== n) _regHideErr(k); });
+    _regPrevStep = n;
     if (n === 2 && typeof _ensureTurnstile === "function") _ensureTurnstile("regTurnstile");
     try { document.getElementById("panelEmailRegister").scrollIntoView({ block: "start" }); } catch (e) {}
   }
