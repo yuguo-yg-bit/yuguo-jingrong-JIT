@@ -8,44 +8,100 @@
   <title>玉国金融 · 收银台</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    body { background: var(--bg-primary); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    body {
+      background: var(--bg-primary);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      padding: 20px; box-sizing: border-box;
+    }
     .pay-card {
       width: 100%; max-width: 420px; background: var(--card-bg, #12172a);
-      border: 1px solid var(--gold-primary); border-radius: 18px;
-      box-shadow: 0 0 40px rgba(212,175,55,0.18); padding: 28px 24px; box-sizing: border-box;
+      border: 1px solid var(--gold-primary); border-radius: 22px;
+      box-shadow: 0 0 60px rgba(212,175,55,0.16), 0 18px 50px rgba(0,0,0,0.45);
+      padding: 30px 26px; box-sizing: border-box;
+      animation: cardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
+    @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(0.96); } to { opacity: 1; transform: none; } }
     .pay-logo { text-align: center; font-size: 22px; font-weight: 700; color: var(--gold-primary); letter-spacing: 2px; margin-bottom: 4px; }
     .pay-sub { text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 20px; }
     .pay-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); font-size: 13px; }
     .pay-row .k { color: var(--text-secondary); }
     .pay-row .v { color: var(--text-primary, #fff); font-weight: 500; word-break: break-all; text-align: right; }
     .pay-amount { text-align: center; margin: 18px 0 6px; }
-    .pay-amount .yen { font-size: 34px; font-weight: 700; color: var(--gold-primary); }
+    .pay-amount .yen { font-size: 38px; font-weight: 700; color: var(--gold-primary); letter-spacing: 1px; }
     .pay-amount .coin { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
     .pay-balance { text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 18px; }
     .pay-balance b { color: var(--success); }
     .pay-btn {
-      width: 100%; padding: 12px 0; border: none; border-radius: 10px;
-      background: var(--gold-primary); color: #111; font-size: 15px; font-weight: 700; cursor: pointer;
+      width: 100%; padding: 13px 0; border: none; border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold-primary), #e8c96a); color: #111;
+      font-size: 15px; font-weight: 700; cursor: pointer; letter-spacing: 2px;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
     }
-    .pay-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .pay-btn.sec { background: transparent; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: var(--text-secondary); font-weight: 400; margin-top: 10px; }
-    .pay-err { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(244,67,54,0.1); border: 1px solid rgba(244,67,54,0.4); color: #f66; font-size: 13px; }
-    .pay-ok-icon { text-align: center; font-size: 52px; margin: 10px 0; }
+    .pay-btn:hover { box-shadow: 0 6px 18px rgba(212,175,55,0.35); transform: translateY(-1px); }
+    .pay-btn:active { transform: translateY(0) scale(0.98); }
+    .pay-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
+    .pay-btn.sec { background: transparent; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: var(--text-secondary); font-weight: 400; letter-spacing: 0; margin-top: 10px; }
+    .pay-err { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(244,67,54,0.1); border: 1px solid rgba(244,67,54,0.4); color: #f66; font-size: 13px; animation: fadeUp 0.3s ease both; }
     .pay-center { text-align: center; }
+
+    /* 状态切换入场动画（display:none→block 会自动重播） */
+    .state-anim { animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+    /* ---------- 支付中：微软式蓝点加载 ---------- */
+    .ms-dots { display: flex; gap: 7px; justify-content: center; align-items: flex-end; height: 40px; margin: 26px 0 18px; }
+    .ms-dots i {
+      width: 9px; height: 9px; border-radius: 50%; background: #2f8fff;
+      animation: msdot 1.4s infinite cubic-bezier(0.45, 0, 0.55, 1);
+    }
+    .ms-dots i:nth-child(2) { animation-delay: 0.14s; }
+    .ms-dots i:nth-child(3) { animation-delay: 0.28s; }
+    .ms-dots i:nth-child(4) { animation-delay: 0.42s; }
+    .ms-dots i:nth-child(5) { animation-delay: 0.56s; }
+    @keyframes msdot {
+      0%, 55%, 100% { transform: translateY(0) scale(0.7); opacity: 0.35; }
+      25% { transform: translateY(-14px) scale(1.1); opacity: 1; }
+    }
+    .paying-title { text-align: center; font-size: 17px; font-weight: 700; color: var(--text-primary, #fff); margin: 0 0 6px; }
+    .paying-sub { text-align: center; font-size: 12px; color: var(--text-secondary); margin: 0 0 16px; }
+    .paying-amount { text-align: center; font-size: 30px; font-weight: 700; color: var(--gold-primary); }
+
+    /* ---------- 支付成功：苹果式对勾 ---------- */
+    .done-wrap { text-align: center; }
+    .ok-svg { width: 86px; height: 86px; display: block; margin: 14px auto 16px; filter: drop-shadow(0 0 18px rgba(52,199,89,0.45)); animation: okPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    @keyframes okPop { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .ok-circle { stroke-dasharray: 202; stroke-dashoffset: 202; animation: drawStroke 0.55s 0.15s ease-out forwards; }
+    .ok-check { stroke-dasharray: 46; stroke-dashoffset: 46; animation: drawStroke 0.35s 0.62s cubic-bezier(0.65, 0, 0.45, 1) forwards; }
+    @keyframes drawStroke { to { stroke-dashoffset: 0; } }
+    .done-title { font-size: 20px; font-weight: 700; color: #34c759; margin: 0 0 6px; animation: fadeUp 0.4s 0.7s ease both; }
+    .done-yuan { font-size: 34px; font-weight: 700; color: var(--text-primary, #fff); margin-bottom: 6px; animation: fadeUp 0.4s 0.85s ease both; }
+    .done-detail { font-size: 13px; color: var(--text-secondary); margin: 0 0 18px; animation: fadeUp 0.4s 1s ease both; }
+    .done-count { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; animation: fadeUp 0.4s 1.1s ease both; }
+    .done-count b { color: var(--gold-primary); }
+    .done-bar { height: 3px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 16px; animation: fadeUp 0.4s 1.1s ease both; }
+    .done-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--gold-primary), #34c759); border-radius: 3px; transform-origin: left; animation: barDrain 3s linear 1.15s forwards; }
+    @keyframes barDrain { to { transform: scaleX(0); } }
+
+    /* 未登录自动跳转过渡 */
+    .login-wait-icon { text-align: center; font-size: 44px; margin: 14px 0 12px; }
+    .login-wait-tip { text-align: center; font-size: 13px; color: var(--text-secondary); margin: 0 0 14px; line-height: 1.8; }
+    .login-wait-tip b { color: var(--gold-primary); }
   </style>
 </head>
 <body>
   <div class="pay-card">
-    <!-- 状态一：未登录 -->
+    <!-- 状态一：未登录 → 自动跳登录页 -->
     <div id="payStateLogin" style="display:none;">
       <div class="pay-logo">玉国金融 · 收银台</div>
       <div class="pay-sub">使用玉国个人钱包余额完成支付</div>
-      <div class="pay-center" style="font-size:40px;margin:16px 0;">🔒</div>
-      <p style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
-        请先登录您的玉国账号，再继续支付。<br>订单已为您保留：<span id="loginOrderNo" style="color:var(--gold-primary);"></span>
+      <div class="login-wait-icon">🔒</div>
+      <p class="login-wait-tip">
+        正在前往登录…<br>
+        登录成功后将自动继续支付<br>
+        订单已保留：<b id="loginOrderNo"></b>
       </p>
-      <button class="pay-btn" id="btnPayLogin">去登录</button>
+      <div class="ms-dots" style="height:28px;margin:0 0 14px;"><i></i><i></i><i></i><i></i><i></i></div>
+      <a href="javascript:void(0)" id="btnPayLogin" style="display:block;text-align:center;font-size:12px;color:var(--text-secondary);text-decoration:underline;">登录未自动开始？点这里手动前往</a>
     </div>
 
     <!-- 状态二：确认支付 -->
@@ -65,18 +121,28 @@
       <button class="pay-btn sec" id="btnPayCancel">取消返回</button>
     </div>
 
-    <!-- 状态三：支付中 -->
+    <!-- 状态三：支付中（微软式蓝点） -->
     <div id="payStatePaying" style="display:none;">
-      <div class="pay-center" style="font-size:44px;margin:24px 0;">⏳</div>
-      <p style="text-align:center;font-size:14px;color:var(--text-secondary);">正在扣款，请勿关闭页面...</p>
+      <div class="ms-dots"><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="paying-title">正在支付</p>
+      <p class="paying-sub">安全扣款中，请勿关闭页面</p>
+      <div class="paying-amount">¥<span id="payingAmount">0.00</span></div>
     </div>
 
-    <!-- 状态四：支付成功 -->
+    <!-- 状态四：支付成功（苹果式对勾） -->
     <div id="payStateDone" style="display:none;">
-      <div class="pay-ok-icon">✅</div>
-      <p style="text-align:center;font-size:18px;font-weight:700;color:var(--success);margin:0 0 6px;">支付成功</p>
-      <p style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;" id="doneDetail"></p>
-      <button class="pay-btn" id="btnPayBack">返回商家</button>
+      <div class="done-wrap">
+        <svg class="ok-svg" viewBox="0 0 72 72" aria-hidden="true">
+          <circle class="ok-circle" cx="36" cy="36" r="32" fill="none" stroke="#34c759" stroke-width="4" stroke-linecap="round" transform="rotate(-90 36 36)"/>
+          <path class="ok-check" d="M22 37 L32 47 L51 26" fill="none" stroke="#34c759" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p class="done-title">支付成功</p>
+        <p class="done-yuan">¥<span id="doneYuan">0.00</span></p>
+        <p class="done-detail" id="doneDetail"></p>
+        <div class="done-count" id="doneCountdown"></div>
+        <div class="done-bar"><i></i></div>
+        <button class="pay-btn" id="btnPayBack">立即返回商家</button>
+      </div>
     </div>
   </div>
 
@@ -107,7 +173,12 @@
     function $(id) { return document.getElementById(id); }
     function showState(id) {
       ["payStateLogin", "payStateConfirm", "payStatePaying", "payStateDone"].forEach(function (s) {
-        $(s).style.display = (s === id) ? "block" : "none";
+        if (s === id) {
+          $(s).style.display = "block";
+          $(s).classList.add("state-anim");
+        } else {
+          $(s).style.display = "none";
+        }
       });
     }
     function showErr(msg) {
@@ -116,9 +187,17 @@
       el.style.display = "block";
     }
     function goBack(ok) {
-      if (!backValid) { $("doneDetail").textContent += "（可关闭本页面）"; $("btnPayBack").textContent = "完成"; $("btnPayBack").disabled = true; return; }
+      if (!backValid) {
+        $("doneCountdown").textContent = "您可以安全关闭本页面";
+        $("btnPayBack").textContent = "完成";
+        $("btnPayBack").disabled = true;
+        return;
+      }
       var sep = back.indexOf("?") === -1 ? "?" : "&";
       window.location.href = back + sep + "pay=" + (ok ? "ok" : "cancel") + "&order=" + encodeURIComponent(orderNo);
+    }
+    function loginReturnUrl() {
+      return "/login?return=" + encodeURIComponent("/pay?order=" + orderNo + "&product=" + encodeURIComponent(product) + "&amount=" + amountYuan + (backValid ? "&back=" + encodeURIComponent(back) : ""));
     }
 
     if (!orderNo || !isFinite(amountYuan) || amountYuan <= 0) {
@@ -135,16 +214,29 @@
     $("payAmountYuan").textContent = amountYuan.toFixed(2);
     $("payAmountCoin").textContent = coinAmount.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
     $("loginOrderNo").textContent = orderNo;
+    $("payingAmount").textContent = amountYuan.toFixed(2);
+    $("doneYuan").textContent = amountYuan.toFixed(2);
 
     $("btnPayLogin").addEventListener("click", function () {
-      window.location.href = "/login?return=" + encodeURIComponent("/pay?order=" + orderNo + "&product=" + encodeURIComponent(product) + "&amount=" + amountYuan + (backValid ? "&back=" + encodeURIComponent(back) : ""));
+      window.location.href = loginReturnUrl();
     });
     $("btnPayCancel").addEventListener("click", function () { goBack(false); });
     $("btnPayBack").addEventListener("click", function () { goBack(true); });
 
     // ===== 登录检测：拉钱包信息（会话头令牌 + Cookie 双通道） =====
+    function handleNotLoggedIn() {
+      showState("payStateLogin");
+      setTimeout(function () {
+        window.location.replace(loginReturnUrl());
+      }, 900);
+    }
+
     function loadBalance() {
       return JITApi.walletInfo().then(function (res) {
+        if (res && res.error && /未登录|会话|登录/.test(String(res.error))) {
+          handleNotLoggedIn();
+          return false;
+        }
         if (res && res.bound) {
           $("payBalance").textContent = (Number(res.balance) || 0).toFixed(2);
           return true;
@@ -159,13 +251,14 @@
       });
     }
 
-    var loggedIn = false;
-    try { loggedIn = !!(sessionStorage.getItem("jit_session_token") || document.cookie); } catch (e) {}
+    var token = null;
+    try { token = sessionStorage.getItem("jit_session_token"); } catch (e) {}
     if (!window.JITApi) {
       showErr("支付组件加载失败，请刷新页面重试");
       showState("payStateConfirm");
-    } else if (!loggedIn) {
-      showState("payStateLogin");
+    } else if (!token) {
+      // 未登录：不停留，自动跳转登录页，登录后自动回到收银台拉起订单
+      handleNotLoggedIn();
     } else {
       showState("payStateConfirm");
       loadBalance();
@@ -188,7 +281,7 @@
         $("doneDetail").textContent = "已扣款 " + ((res && res.paidYuan) || amountYuan).toFixed(2) + " 元（" +
           ((res && res.coinCents) || 0) / 100 + " 玉币），支付后余额 " + ((res && res.balance) || 0).toFixed(2) + " 玉币";
         showState("payStateDone");
-        setTimeout(function () { goBack(true); }, 2500);
+        startCountdown();
       }).catch(function (err) {
         showState("payStateConfirm");
         showErr((err && err.message) || "网络错误，请稍后重试");
@@ -196,6 +289,24 @@
         btn.disabled = false;
       });
     });
+
+    // ===== 成功后倒计时自动返回商家 =====
+    function startCountdown() {
+      if (!backValid) {
+        $("doneCountdown").textContent = "您可以安全关闭本页面";
+        $("btnPayBack").textContent = "完成";
+        $("btnPayBack").disabled = true;
+        return;
+      }
+      var n = 3;
+      var cd = $("doneCountdown");
+      cd.innerHTML = "即将返回商家（<b>" + n + "</b>）";
+      var t = setInterval(function () {
+        n--;
+        if (n <= 0) { clearInterval(t); goBack(true); return; }
+        cd.innerHTML = "即将返回商家（<b>" + n + "</b>）";
+      }, 1000);
+    }
     }
   })();
   </script>
