@@ -735,7 +735,7 @@
 </div>
 
 <script src="js/config.js?v=3.5.1" defer></script>
-<script src="js/api.js?v=3.7.16" defer></script>
+<script src="js/api.js?v=3.7.17" defer></script>
 <script>
 // ========= Cloudflare Turnstile（Execute 模式：需用户点击才验证） =========
 var TURNSTILE_SITE_KEY = "0x4AAAAAAF3fQeXnYcJMaVzx";
@@ -918,7 +918,7 @@ if (window.turnstile) {
   var _postLoginUrl = function() {
     try {
       var r = new URLSearchParams(window.location.search).get("return") || "";
-      var allowed = ["/", "/index.html", "/work", "/work.html", "/farm", "/farm.html"];
+      var allowed = ["/", "/index.html", "/work", "/work.html", "/farm", "/farm.html", "/pay", "/pay.html"];
       if (allowed.indexOf(r) !== -1) return r;
     } catch (e) {}
     return "work.html";

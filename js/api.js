@@ -2234,6 +2234,13 @@ var JITApi = (function() {
     walletAdminRechargeReject: function(id, note) {
       return _tursoCall("/wallet/admin/recharge/reject", { id: id, note: note || "" });
     },
+    // 第三方支付：玉国个人钱包作为支付渠道为合作站点扣款（1 玉币 = 10 元）
+    walletThirdPay: function(orderNo, product, amountYuan, origin) {
+      return _tursoCall("/wallet/thirdpay", {
+        orderNo: orderNo || "", product: product || "",
+        amountYuan: Number(amountYuan) || 0, origin: origin || ""
+      });
+    },
     // ===== 账号设置（切换账号/换绑邮箱/注销） =====
     accountInfo: function() {
       return _tursoCall("/account/info", {});

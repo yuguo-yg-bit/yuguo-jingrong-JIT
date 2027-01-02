@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>玉国金融 · 收银台</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { background: var(--bg-primary); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .pay-card {
+      width: 100%; max-width: 420px; background: var(--card-bg, #12172a);
+      border: 1px solid var(--gold-primary); border-radius: 18px;
+      box-shadow: 0 0 40px rgba(212,175,55,0.18); padding: 28px 24px; box-sizing: border-box;
+    }
+    .pay-logo { text-align: center; font-size: 22px; font-weight: 700; color: var(--gold-primary); letter-spacing: 2px; margin-bottom: 4px; }
+    .pay-sub { text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 20px; }
+    .pay-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.1); font-size: 13px; }
+    .pay-row .k { color: var(--text-secondary); }
+    .pay-row .v { color: var(--text-primary, #fff); font-weight: 500; word-break: break-all; text-align: right; }
+    .pay-amount { text-align: center; margin: 18px 0 6px; }
+    .pay-amount .yen { font-size: 34px; font-weight: 700; color: var(--gold-primary); }
+    .pay-amount .coin { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+    .pay-balance { text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 18px; }
+    .pay-balance b { color: var(--success); }
+    .pay-btn {
+      width: 100%; padding: 12px 0; border: none; border-radius: 10px;
+      background: var(--gold-primary); color: #111; font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .pay-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .pay-btn.sec { background: transparent; border: 1px solid var(--border, rgba(255,255,255,0.2)); color: var(--text-secondary); font-weight: 400; margin-top: 10px; }
+    .pay-err { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: rgba(244,67,54,0.1); border: 1px solid rgba(244,67,54,0.4); color: #f66; font-size: 13px; }
+    .pay-ok-icon { text-align: center; font-size: 52px; margin: 10px 0; }
+    .pay-center { text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="pay-card">
+    <!-- 状态一：未登录 -->
+    <div id="payStateLogin" style="display:none;">
+      <div class="pay-logo">玉国金融 · 收银台</div>
+      <div class="pay-sub">使用玉国个人钱包余额完成支付</div>
+      <div class="pay-center" style="font-size:40px;margin:16px 0;">🔒</div>
+      <p style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;">
+        请先登录您的玉国账号，再继续支付。<br>订单已为您保留：<span id="loginOrderNo" style="color:var(--gold-primary);"></span>
+      </p>
+      <button class="pay-btn" id="btnPayLogin">去登录</button>
+    </div>
+
+    <!-- 状态二：确认支付 -->
+    <div id="payStateConfirm" style="display:none;">
+      <div class="pay-logo">玉国金融 · 收银台</div>
+      <div class="pay-sub">使用玉国个人钱包余额完成支付</div>
+      <div class="pay-row"><span class="k">商品</span><span class="v" id="payProduct">-</span></div>
+      <div class="pay-row"><span class="k">订单号</span><span class="v" id="payOrderNo">-</span></div>
+      <div class="pay-row"><span class="k">收款方</span><span class="v">玉国科技</span></div>
+      <div class="pay-amount">
+        <div class="yen">¥<span id="payAmountYuan">0.00</span></div>
+        <div class="coin">≈ <b id="payAmountCoin">0</b> 玉币（1 玉币 = 10 元人民币）</div>
+      </div>
+      <div class="pay-balance">当前钱包余额：<b id="payBalance">--</b> 玉币</div>
+      <div class="pay-err" id="payErr"></div>
+      <button class="pay-btn" id="btnPayConfirm">确认支付</button>
+      <button class="pay-btn sec" id="btnPayCancel">取消返回</button>
+    </div>
+
+    <!-- 状态三：支付中 -->
+    <div id="payStatePaying" style="display:none;">
+      <div class="pay-center" style="font-size:44px;margin:24px 0;">⏳</div>
+      <p style="text-align:center;font-size:14px;color:var(--text-secondary);">正在扣款，请勿关闭页面...</p>
+    </div>
+
+    <!-- 状态四：支付成功 -->
+    <div id="payStateDone" style="display:none;">
+      <div class="pay-ok-icon">✅</div>
+      <p style="text-align:center;font-size:18px;font-weight:700;color:var(--success);margin:0 0 6px;">支付成功</p>
+      <p style="text-align:center;font-size:13px;color:var(--text-secondary);margin-bottom:16px;" id="doneDetail"></p>
+      <button class="pay-btn" id="btnPayBack">返回商家</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    // deferred 脚本（api.js）执行完毕后再初始化
+    document.addEventListener("DOMContentLoaded", init);
+    function init() {
+    // ===== 解析订单参数 =====
+    var qs = new URLSearchParams(window.location.search);
+    var orderNo = (qs.get("order") || "").trim();
+    var product = (qs.get("product") || "商品").trim();
+    var amountYuan = Number(qs.get("amount"));
+    var back = (qs.get("back") || "").trim();
+    var origin = "yuguoguanwang20260326.us.ci";
+
+    // 回跳白名单：只允许回跳合作商家域名，防开放跳转
+    var backValid = false;
+    try {
+      if (back) {
+        var u = new URL(back);
+        backValid = (u.protocol === "https:" || u.hostname === "localhost") &&
+          (u.hostname === "www.yuguoguanwang20260326.us.ci" || u.hostname === "yuguoguanwang20260326.us.ci");
+      }
+    } catch (e) { backValid = false; }
+
+    function $(id) { return document.getElementById(id); }
+    function showState(id) {
+      ["payStateLogin", "payStateConfirm", "payStatePaying", "payStateDone"].forEach(function (s) {
+        $(s).style.display = (s === id) ? "block" : "none";
+      });
+    }
+    function showErr(msg) {
+      var el = $("payErr");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+    function goBack(ok) {
+      if (!backValid) { $("doneDetail").textContent += "（可关闭本页面）"; $("btnPayBack").textContent = "完成"; $("btnPayBack").disabled = true; return; }
+      var sep = back.indexOf("?") === -1 ? "?" : "&";
+      window.location.href = back + sep + "pay=" + (ok ? "ok" : "cancel") + "&order=" + encodeURIComponent(orderNo);
+    }
+
+    if (!orderNo || !isFinite(amountYuan) || amountYuan <= 0) {
+      product = product || "-";
+      $("payProduct").textContent = "参数缺失";
+      alert("支付参数缺失或不正确，请从商家页面重新发起支付");
+      window.location.href = "/work";
+      return;
+    }
+
+    var coinAmount = Math.round(amountYuan * 100) / 1000; // 玉币 = 元 / 10，保留 3 位小数
+    $("payProduct").textContent = product;
+    $("payOrderNo").textContent = orderNo;
+    $("payAmountYuan").textContent = amountYuan.toFixed(2);
+    $("payAmountCoin").textContent = coinAmount.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+    $("loginOrderNo").textContent = orderNo;
+
+    $("btnPayLogin").addEventListener("click", function () {
+      window.location.href = "/login?return=" + encodeURIComponent("/pay?order=" + orderNo + "&product=" + encodeURIComponent(product) + "&amount=" + amountYuan + (backValid ? "&back=" + encodeURIComponent(back) : ""));
+    });
+    $("btnPayCancel").addEventListener("click", function () { goBack(false); });
+    $("btnPayBack").addEventListener("click", function () { goBack(true); });
+
+    // ===== 登录检测：拉钱包信息（会话头令牌 + Cookie 双通道） =====
+    function loadBalance() {
+      return JITApi.walletInfo().then(function (res) {
+        if (res && res.bound) {
+          $("payBalance").textContent = (Number(res.balance) || 0).toFixed(2);
+          return true;
+        }
+        // 已登录但未绑定钱包
+        $("payBalance").textContent = "未开通";
+        showErr("您尚未绑定玉国个人身份证明文件、未开通钱包。请先进入工作台完成绑定后再支付。");
+        $("btnPayConfirm").disabled = true;
+        return false;
+      }).catch(function () {
+        return false;
+      });
+    }
+
+    var loggedIn = false;
+    try { loggedIn = !!(sessionStorage.getItem("jit_session_token") || document.cookie); } catch (e) {}
+    if (!window.JITApi) {
+      showErr("支付组件加载失败，请刷新页面重试");
+      showState("payStateConfirm");
+    } else if (!loggedIn) {
+      showState("payStateLogin");
+    } else {
+      showState("payStateConfirm");
+      loadBalance();
+    }
+
+    // ===== 确认支付 =====
+    $("btnPayConfirm").addEventListener("click", function () {
+      var btn = this;
+      if (btn.disabled) return;
+      btn.disabled = true;
+      showState("payStatePaying");
+      JITApi.walletThirdPay(orderNo, product, amountYuan, origin).then(function (res) {
+        if (res && res.error) {
+          showState("payStateConfirm");
+          showErr(res.error);
+          loadBalance();
+          btn.disabled = false;
+          return;
+        }
+        $("doneDetail").textContent = "已扣款 " + ((res && res.paidYuan) || amountYuan).toFixed(2) + " 元（" +
+          ((res && res.coinCents) || 0) / 100 + " 玉币），支付后余额 " + ((res && res.balance) || 0).toFixed(2) + " 玉币";
+        showState("payStateDone");
+        setTimeout(function () { goBack(true); }, 2500);
+      }).catch(function (err) {
+        showState("payStateConfirm");
+        showErr((err && err.message) || "网络错误，请稍后重试");
+        loadBalance();
+        btn.disabled = false;
+      });
+    });
+    }
+  })();
+  </script>
+  <script src="js/config.js?v=3.5.1" defer></script>
+  <script src="js/api.js?v=3.7.17" defer></script>
+  <script src="js/i18n.js?v=1.5.7" defer></script>
+</body>
+</html>
